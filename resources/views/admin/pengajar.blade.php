@@ -36,7 +36,7 @@
                 <th>#</th>
                 <th>Nama</th>
                 <th>Email</th>
-                <th>Spesialisasi</th>
+                <th>Spesialisasi &amp; Kontak</th>
                 <th>Jumlah Kelas</th>
                 <th>Terdaftar</th>
                 <th>Aksi</th>
@@ -53,11 +53,30 @@
                     </div>
                 </td>
                 <td>{{ $pgj->email }}</td>
-                <td>{{ $pgj->pengajarDetail->spesialisasi ?? '-' }}</td>
+                <td>
+                    <div>{{ $pgj->pengajarDetail->spesialisasi ?? '-' }}</div>
+                    @if(!empty($pgj->pengajarDetail?->kontak))
+                        <div class="body-xs text-muted">{{ $pgj->pengajarDetail->kontak }}</div>
+                    @endif
+                </td>
                 <td><span class="badge badge-primary">{{ $pgj->kelas_as_teacher_count }}</span></td>
                 <td>{{ $pgj->created_at->format('d M Y') }}</td>
                 <td>
-                    <div class="d-flex gap-xs">
+                    <div class="d-flex gap-xs flex-wrap">
+                        <button type="button"
+                                class="btn btn-primary btn-sm"
+                                data-id="{{ $pgj->id }}"
+                                data-nama="{{ $pgj->nama }}"
+                                data-email="{{ $pgj->email }}"
+                                data-spesialisasi="{{ $pgj->pengajarDetail->spesialisasi ?? '' }}"
+                                data-kontak="{{ $pgj->pengajarDetail->kontak ?? '' }}"
+                                data-bio="{{ $pgj->pengajarDetail->bio ?? '' }}"
+                                onclick="openEditPengajarModal(this)">
+                            Edit Akun
+                        </button>
+                        <a href="{{ route('admin.pengajar.kelas', ['pengajar_id' => $pgj->id]) }}" class="btn btn-outline btn-sm">
+                            Kelas Pengajar
+                        </a>
                         <button class="btn btn-outline btn-sm" onclick="openPasswordModal({{ $pgj->id }}, '{{ addslashes($pgj->nama) }}')">
                             <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
                             Password
@@ -110,10 +129,63 @@
                     <label class="form-label" for="pgj-spesialisasi">Spesialisasi</label>
                     <input type="text" class="form-control" id="pgj-spesialisasi" name="spesialisasi" placeholder="Contoh: Anatomi & Fisiologi">
                 </div>
+                <div class="form-group">
+                    <label class="form-label" for="pgj-kontak">Kontak / No. HP</label>
+                    <input type="text" class="form-control" id="pgj-kontak" name="kontak" placeholder="08xxxxxxxxxx">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="pgj-bio">Bio Singkat</label>
+                    <textarea class="form-control" id="pgj-bio" name="bio" placeholder="Latar belakang singkat pengajar..." style="min-height:70px;"></textarea>
+                </div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline" data-modal-close>Batal</button>
                 <button type="submit" class="btn btn-primary">Simpan Pengajar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{{-- Modal: Edit Akun Pengajar --}}
+<div class="modal-overlay" id="modal-edit-pengajar">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>Edit Akun Pengajar</h3>
+            <button class="modal-close" aria-label="Close">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+        <form method="POST" id="form-edit-pengajar">
+            @csrf @method('PUT')
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Nama Lengkap <span class="required">✱</span></label>
+                    <input type="text" class="form-control" name="nama" id="edit-pgj-nama" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email <span class="required">✱</span></label>
+                    <input type="email" class="form-control" name="email" id="edit-pgj-email" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Spesialisasi</label>
+                    <input type="text" class="form-control" name="spesialisasi" id="edit-pgj-spesialisasi">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Kontak / No. HP</label>
+                    <input type="text" class="form-control" name="kontak" id="edit-pgj-kontak">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Bio Singkat</label>
+                    <textarea class="form-control" name="bio" id="edit-pgj-bio" style="min-height:70px;"></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password Baru <span class="body-xs text-muted">(Kosongkan jika tidak ingin mengubah)</span></label>
+                    <input type="password" class="form-control" name="password" id="edit-pgj-password" placeholder="Min. 8 karakter" minlength="8">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" data-modal-close>Batal</button>
+                <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
             </div>
         </form>
     </div>
@@ -157,6 +229,17 @@
 
 @push('scripts')
 <script>
+function openEditPengajarModal(btn) {
+    document.getElementById('form-edit-pengajar').action = '/admin/pengajar/' + btn.dataset.id;
+    document.getElementById('edit-pgj-nama').value = btn.dataset.nama || '';
+    document.getElementById('edit-pgj-email').value = btn.dataset.email || '';
+    document.getElementById('edit-pgj-spesialisasi').value = btn.dataset.spesialisasi || '';
+    document.getElementById('edit-pgj-kontak').value = btn.dataset.kontak || '';
+    document.getElementById('edit-pgj-bio').value = btn.dataset.bio || '';
+    document.getElementById('edit-pgj-password').value = '';
+    document.getElementById('modal-edit-pengajar').classList.add('active');
+}
+
 function openPasswordModal(userId, userName) {
     document.getElementById('password-user-name').textContent = userName;
     document.getElementById('form-change-password').action = '/admin/users/' + userId + '/password';

@@ -3,10 +3,21 @@
 
 @section('content')
 <div class="mb-lg">
-    <a href="{{ route('mahasiswa.kelas.show', $kelas) }}" class="body-sm text-muted d-inline-flex align-center gap-xs mb-sm" style="text-decoration:none;">
-        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
-        Kembali ke {{ $kelas->nama_kelas }}
-    </a>
+    <div class="d-flex align-center gap-md flex-wrap mb-sm">
+        @if($kui->pertemuan)
+            <a href="{{ route('mahasiswa.pertemuan.show', $kui->pertemuan) }}" class="body-sm text-muted d-inline-flex align-center gap-xs" style="text-decoration:none;">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+                Kembali ke Modul: {{ $kui->pertemuan->judul }}
+            </a>
+            <span class="text-muted">·</span>
+        @endif
+        <a href="{{ route('mahasiswa.kelas.show', $kelas) }}" class="body-sm text-muted d-inline-flex align-center gap-xs" style="text-decoration:none;">
+            @if(!$kui->pertemuan)
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+            @endif
+            Kelas: {{ $kelas->nama_kelas }}
+        </a>
+    </div>
     <h1 class="headline-lg">Hasil: {{ $kui->judul }}</h1>
 </div>
 
@@ -76,6 +87,160 @@
         @endif
     </div>
 </div>
+
+{{-- Recommendation Section (Content-Based Filtering: TF-IDF + Cosine Similarity) --}}
+@if(!$lulus && !empty($rekomendasi))
+<div class="card mb-lg" style="cursor:default; border-top:4px solid var(--primary);">
+    <div class="card-body">
+        <div class="d-flex align-center gap-sm mb-md">
+            <svg width="24" height="24" fill="none" stroke="var(--primary)" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+            </svg>
+            <div>
+                <h3 class="headline-sm" style="margin:0;">📚 Rekomendasi Materi untuk Dipelajari Ulang</h3>
+                <p class="body-xs text-muted" style="margin:0;">Berdasarkan analisis <em>Content-Based Filtering</em> dengan TF-IDF dan <em>Cosine Similarity</em></p>
+            </div>
+        </div>
+
+        <div style="display:grid; gap:var(--space-sm);">
+        @foreach($rekomendasi as $index => $item)
+            @php
+                $pct = $item['similarity'] * 100;
+                $barColor = $pct >= 20 ? 'var(--success)' : ($pct >= 10 ? 'var(--secondary)' : 'var(--outline)');
+            @endphp
+            <div style="padding:12px 16px; border-radius:var(--radius-sm); background:var(--surface-container); display:flex; align-items:center; gap:var(--space-md);">
+                {{-- Rank --}}
+                <div style="min-width:32px; height:32px; border-radius:50%; background:{{ $index === 0 && $pct > 0 ? 'var(--success)' : 'var(--primary)' }}; color:var(--on-primary); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px;">
+                    {{ $index + 1 }}
+                </div>
+
+                {{-- Content --}}
+                <div style="flex:1; min-width:0;">
+                    <div class="body-md" style="font-weight:600;">{{ $item['pertemuan']->judul }}</div>
+                    @if($item['pertemuan']->deskripsi)
+                    <div class="body-xs text-muted" style="margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                        {{ Str::limit($item['pertemuan']->deskripsi, 100) }}
+                    </div>
+                    @endif
+                    {{-- Similarity bar --}}
+                    <div style="margin-top:6px; display:flex; align-items:center; gap:8px;">
+                        <div style="flex:1; height:6px; background:var(--outline-variant); border-radius:3px; overflow:hidden;">
+                            <div style="width:{{ min(100, $pct) }}%; height:100%; background:{{ $barColor }}; border-radius:3px; transition:width 0.5s;"></div>
+                        </div>
+                        <span class="body-xs" style="font-weight:600; color:{{ $barColor }}; white-space:nowrap;">
+                            {{ number_format($pct, 1) }}% (CosSim: {{ number_format($item['similarity'], 4) }})
+                        </span>
+                    </div>
+                </div>
+
+                {{-- Link --}}
+                <a href="{{ route('mahasiswa.pertemuan.show', $item['pertemuan']) }}" class="btn btn-sm btn-outline" style="white-space:nowrap; font-size:12px;">
+                    Buka Materi
+                </a>
+            </div>
+        @endforeach
+        </div>
+
+        <p class="body-xs text-muted" style="margin-top:var(--space-md); margin-bottom:0;">
+            💡 Skor kemiripan menunjukkan tingkat relevansi materi dengan topik kuis yang belum dikuasai. Semakin tinggi persentase, semakin relevan materi tersebut untuk dipelajari ulang.
+        </p>
+    </div>
+</div>
+@endif
+
+{{-- Cross-Class Recommendation Section (Content-Based Filtering: Quiz + Class Modules) --}}
+@if(!$lulus && !empty($rekomendasiKelas))
+<div class="card mb-lg" style="cursor:default; border-top:4px solid var(--secondary);">
+    <div class="card-body">
+        <div class="d-flex align-center gap-sm mb-md">
+            <svg width="24" height="24" fill="none" stroke="var(--secondary)" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>
+            </svg>
+            <div>
+                <h3 class="headline-sm" style="margin:0;">🏫 Rekomendasi Kelas Lain dengan Pelajaran Serupa</h3>
+                <p class="body-xs text-muted" style="margin:0;">Kelas lain yang memiliki kesamaan materi dari topik kuis serta setiap modul dan kuisnya (TF-IDF + <em>Cosine Similarity</em>)</p>
+            </div>
+        </div>
+
+        <div style="display:grid; gap:var(--space-md);">
+        @foreach($rekomendasiKelas as $index => $clsItem)
+            @php
+                $recKelas = $clsItem['kelas'];
+                $pctCls = $clsItem['similarity'] * 100;
+                $barColorCls = $pctCls >= 20 ? 'var(--success)' : ($pctCls >= 10 ? 'var(--secondary)' : 'var(--outline)');
+            @endphp
+            <div style="padding:14px 16px; border-radius:var(--radius-sm); background:var(--surface-container); border:1px solid var(--outline-variant);">
+                <div class="d-flex justify-between align-start gap-md flex-wrap">
+                    <div style="display:flex; gap:var(--space-sm); align-items:flex-start; flex:1; min-width:220px;">
+                        <div style="min-width:30px; height:30px; border-radius:50%; background:{{ $index === 0 ? 'var(--success)' : 'var(--secondary)' }}; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px;">
+                            {{ $index + 1 }}
+                        </div>
+                        <div style="flex:1; min-width:0;">
+                            <div class="d-flex align-center gap-xs flex-wrap">
+                                <span class="body-md" style="font-weight:700;">{{ $recKelas->nama_kelas }}</span>
+                                @if($clsItem['is_enrolled'])
+                                    <span class="badge badge-success" style="font-size:10px;">✓ Sudah Terdaftar</span>
+                                @else
+                                    <span class="badge badge-neutral" style="font-size:10px;">{{ $recKelas->formatted_harga }}</span>
+                                @endif
+                            </div>
+                            <div class="body-xs text-muted" style="margin-top:2px;">
+                                Pengajar: {{ $recKelas->pengajar->nama ?? '—' }} · {{ $clsItem['modul_count'] }} modul · {{ $clsItem['kuis_count'] }} kuis
+                            </div>
+                            @if($recKelas->deskripsi)
+                            <div class="body-xs text-muted" style="margin-top:4px;">
+                                {{ Str::limit($recKelas->deskripsi, 130) }}
+                            </div>
+                            @endif
+
+                            {{-- Similarity bar --}}
+                            <div style="margin-top:8px; display:flex; align-items:center; gap:8px;">
+                                <div style="flex:1; height:6px; background:var(--outline-variant); border-radius:3px; overflow:hidden;">
+                                    <div style="width:{{ min(100, $pctCls) }}%; height:100%; background:{{ $barColorCls }}; border-radius:3px;"></div>
+                                </div>
+                                <span class="body-xs" style="font-weight:600; color:{{ $barColorCls }}; white-space:nowrap;">
+                                    {{ number_format($pctCls, 1) }}% (CosSim: {{ number_format($clsItem['similarity'], 4) }})
+                                </span>
+                            </div>
+
+                            {{-- Matched modules preview --}}
+                            @if(!empty($clsItem['matched_modules']))
+                            <div style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--outline-variant);">
+                                <div class="body-xs text-muted" style="font-weight:600; margin-bottom:4px;">Modul terkait di kelas ini:</div>
+                                <div class="d-flex flex-wrap gap-xs">
+                                    @foreach($clsItem['matched_modules'] as $mod)
+                                        <span class="badge badge-neutral" style="font-size:11px; font-weight:500;">
+                                            📖 {{ $mod['pertemuan']->judul }} ({{ number_format($mod['similarity'] * 100, 1) }}%)
+                                        </span>
+                                    @endforeach
+                                </div>
+                            </div>
+                            @endif
+                        </div>
+                    </div>
+
+                    <div style="display:flex; align-items:center;">
+                        @if($clsItem['is_enrolled'])
+                            <a href="{{ route('mahasiswa.kelas.show', $recKelas) }}" class="btn btn-sm btn-primary" style="white-space:nowrap; font-size:12px;">
+                                Buka Kelas
+                            </a>
+                        @else
+                            <a href="{{ route('mahasiswa.checkout', $recKelas) }}" class="btn btn-sm btn-outline" style="white-space:nowrap; font-size:12px;">
+                                Lihat & Beli Kelas
+                            </a>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        @endforeach
+        </div>
+
+        <p class="body-xs text-muted" style="margin-top:var(--space-md); margin-bottom:0;">
+            💡 Rekomendasi kelas dihitung dari kemiripan teks kuis dan deskripsi kelas saat ini terhadap seluruh modul dan kuis pada kelas lain yang aktif.
+        </p>
+    </div>
+</div>
+@endif
 
 {{-- Review Jawaban --}}
 <h2 class="headline-md mb-md">Review Jawaban</h2>

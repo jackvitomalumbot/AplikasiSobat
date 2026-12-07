@@ -1,23 +1,21 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="public-view-75">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="<?php echo e(asset('images/logo.png')); ?>">
     <meta name="csrf-token" content="<?php echo e(csrf_token()); ?>">
     <title><?php echo $__env->yieldContent('title', 'Login'); ?> — SobatMedis</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="<?php echo e(asset('css/app.css')); ?>">
+    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Manrope:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="<?php echo e(asset('css/app.css')); ?>?v=75">
 </head>
 <body>
     <div class="auth-container">
         <div class="auth-card animate-slide-up">
-            <div class="auth-logo">
-                <svg width="48" height="48" viewBox="0 0 32 32" fill="none" style="margin: 0 auto 12px;">
-                    <rect width="32" height="32" rx="8" fill="#006194"/>
-                    <path d="M16 6L16 26M10 12H22M10 18H22" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
-                </svg>
+            <div class="auth-logo" style="text-align:center;">
+                <?php echo $__env->make('components.logo', ['size' => 100], array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
                 <h1>SobatMedis</h1>
                 <p><?php echo $__env->yieldContent('auth_subtitle', 'Platform Pembelajaran Medis'); ?></p>
             </div>

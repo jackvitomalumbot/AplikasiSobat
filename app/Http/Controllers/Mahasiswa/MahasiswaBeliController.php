@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Enrollment;
 use App\Models\Kelas;
 use App\Services\MidtransService;
+use App\Services\RecommendationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -32,7 +33,17 @@ class MahasiswaBeliController extends Controller
 
         $availableKelas = $query->latest()->paginate(12);
 
-        return view('mahasiswa.beli-kelas', compact('availableKelas'));
+        $rekomendasiData = ['failed_quizzes' => collect(), 'recommendations' => []];
+        if (!$request->filled('search')) {
+            $service = new RecommendationService();
+            $rekomendasiData = $service->recommendSimilarClassesForStudent($user->id, null, 3);
+        }
+
+        return view('mahasiswa.beli-kelas', [
+            'availableKelas' => $availableKelas,
+            'failedQuizzes' => $rekomendasiData['failed_quizzes'],
+            'rekomendasiKelas' => $rekomendasiData['recommendations'],
+        ]);
     }
 
     public function checkout(Kelas $kela)

@@ -52,6 +52,19 @@
                 <td>{{ $mhs->created_at->format('d M Y') }}</td>
                 <td>
                     <div class="d-flex gap-xs flex-wrap">
+                        <button type="button"
+                                class="btn btn-primary btn-sm"
+                                data-id="{{ $mhs->id }}"
+                                data-nama="{{ $mhs->nama }}"
+                                data-email="{{ $mhs->email }}"
+                                data-nim="{{ $mhs->mahasiswaDetail->nim ?? '' }}"
+                                data-universitas="{{ $mhs->mahasiswaDetail->universitas ?? '' }}"
+                                onclick="openEditMahasiswaModal(this)">
+                            Edit Detail
+                        </button>
+                        <a href="{{ route('admin.mahasiswa.riwayat-kelas', ['mahasiswa_id' => $mhs->id]) }}" class="btn btn-outline btn-sm">
+                            Riwayat Kelas
+                        </a>
                         <button class="btn btn-sm" style="background:var(--success);color:#fff;" onclick="openFreeClassModal({{ $mhs->id }}, '{{ addslashes($mhs->nama) }}')">
                             <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
                             Kelas Gratis
@@ -116,6 +129,47 @@
     </div>
 </div>
 
+{{-- Modal: Edit Detail Mahasiswa --}}
+<div class="modal-overlay" id="modal-edit-mahasiswa">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>Edit Detail Mahasiswa</h3>
+            <button class="modal-close" aria-label="Close">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+        <form method="POST" id="form-edit-mahasiswa">
+            @csrf @method('PUT')
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Nama Lengkap <span class="required">✱</span></label>
+                    <input type="text" class="form-control" name="nama" id="edit-mhs-nama" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email <span class="required">✱</span></label>
+                    <input type="email" class="form-control" name="email" id="edit-mhs-email" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">NIM <span class="required">✱</span></label>
+                    <input type="text" class="form-control" name="nim" id="edit-mhs-nim" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Universitas <span class="required">✱</span></label>
+                    <input type="text" class="form-control" name="universitas" id="edit-mhs-universitas" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password Baru <span class="body-xs text-muted">(Kosongkan jika tidak ingin mengubah)</span></label>
+                    <input type="password" class="form-control" name="password" id="edit-mhs-password" placeholder="Min. 8 karakter" minlength="8">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" data-modal-close>Batal</button>
+                <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 {{-- Modal: Berikan Kelas Gratis --}}
 <div class="modal-overlay" id="modal-free-class">
     <div class="modal">
@@ -163,6 +217,16 @@ function openPasswordModal(userId, userName) {
     modal.classList.add('active');
     modal.querySelector('input[name="new_password"]').value = '';
     modal.querySelector('input[name="new_password_confirmation"]').value = '';
+}
+
+function openEditMahasiswaModal(btn) {
+    document.getElementById('form-edit-mahasiswa').action = '/admin/mahasiswa/' + btn.dataset.id;
+    document.getElementById('edit-mhs-nama').value = btn.dataset.nama || '';
+    document.getElementById('edit-mhs-email').value = btn.dataset.email || '';
+    document.getElementById('edit-mhs-nim').value = btn.dataset.nim || '';
+    document.getElementById('edit-mhs-universitas').value = btn.dataset.universitas || '';
+    document.getElementById('edit-mhs-password').value = '';
+    document.getElementById('modal-edit-mahasiswa').classList.add('active');
 }
 
 function openFreeClassModal(userId, userName) {

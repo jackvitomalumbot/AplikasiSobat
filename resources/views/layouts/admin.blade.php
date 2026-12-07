@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="public-view-75">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Manrope:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=78">
     @stack('styles')
 </head>
 <body class="has-sidebar">
@@ -27,14 +27,53 @@
                 <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
                 Dashboard
             </a>
-            <a href="{{ url('/admin/mahasiswa') }}" class="sidebar-link {{ request()->is('admin/mahasiswa') ? 'active' : '' }}">
-                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
-                Data Mahasiswa
-            </a>
-            <a href="{{ url('/admin/pengajar') }}" class="sidebar-link {{ request()->is('admin/pengajar') ? 'active' : '' }}">
-                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                Data Pengajar
-            </a>
+            @php
+                $isMahasiswaOpen = request()->is('admin/mahasiswa*');
+                $isPengajarOpen = request()->is('admin/pengajar*');
+            @endphp
+
+            <div class="sidebar-group {{ $isMahasiswaOpen ? 'is-open' : '' }}">
+                <button type="button" class="sidebar-link sidebar-group-trigger" aria-expanded="{{ $isMahasiswaOpen ? 'true' : 'false' }}" aria-controls="sidebar-submenu-mahasiswa">
+                    <span class="sidebar-group-label">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+                        Mahasiswa
+                    </span>
+                    <svg class="sidebar-chevron" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <div id="sidebar-submenu-mahasiswa" class="sidebar-submenu">
+                    <div class="sidebar-submenu-inner">
+                        <a href="{{ route('admin.mahasiswa') }}" class="sidebar-sublink {{ request()->is('admin/mahasiswa') ? 'active' : '' }}">
+                            Data Mahasiswa
+                        </a>
+                        <a href="{{ route('admin.mahasiswa.riwayat-kelas') }}" class="sidebar-sublink {{ request()->is('admin/mahasiswa/riwayat-kelas*') ? 'active' : '' }}">
+                            Riwayat Kelas
+                        </a>
+                        <a href="{{ route('admin.mahasiswa.pindah-kelas') }}" class="sidebar-sublink {{ request()->is('admin/mahasiswa/pindah-kelas*') ? 'active' : '' }}">
+                            Pengajuan Pindah Kelas
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-group {{ $isPengajarOpen ? 'is-open' : '' }}">
+                <button type="button" class="sidebar-link sidebar-group-trigger" aria-expanded="{{ $isPengajarOpen ? 'true' : 'false' }}" aria-controls="sidebar-submenu-pengajar">
+                    <span class="sidebar-group-label">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        Pengajar
+                    </span>
+                    <svg class="sidebar-chevron" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <div id="sidebar-submenu-pengajar" class="sidebar-submenu">
+                    <div class="sidebar-submenu-inner">
+                        <a href="{{ route('admin.pengajar') }}" class="sidebar-sublink {{ request()->is('admin/pengajar') ? 'active' : '' }}">
+                            Data Pengajar
+                        </a>
+                        <a href="{{ route('admin.pengajar.kelas') }}" class="sidebar-sublink {{ request()->is('admin/pengajar/kelas*') ? 'active' : '' }}">
+                            Kelas Pengajar
+                        </a>
+                    </div>
+                </div>
+            </div>
             <a href="{{ url('/admin/info-pengajar') }}" class="sidebar-link {{ request()->is('admin/info-pengajar') ? 'active' : '' }}">
                 <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                 Info Pengajar
@@ -93,7 +132,7 @@
         @yield('content')
     </div>
 
-    <script src="{{ asset('js/app.js') }}"></script>
+    <script src="{{ asset('js/app.js') }}?v=78"></script>
     @stack('scripts')
 </body>
 </html>

@@ -67,6 +67,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(TugasSubmission::class, 'mahasiswa_id');
     }
 
+    public function pindahKelasRequests()
+    {
+        return $this->hasMany(PindahKelasRequest::class, 'mahasiswa_id');
+    }
+
     /* ─── Helpers ─── */
 
     public function isAdmin(): bool

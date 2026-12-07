@@ -10,6 +10,7 @@ use App\Http\Controllers\Pengajar\PengajarDashboardController;
 use App\Http\Controllers\Pengajar\PengajarKelasController;
 use App\Http\Controllers\Pengajar\PengajarProfileController;
 use App\Http\Controllers\Pengajar\PengajarKuisController;
+use App\Http\Controllers\Pengajar\PengajarProgressController;
 use App\Http\Controllers\Mahasiswa\MahasiswaDashboardController;
 use App\Http\Controllers\Mahasiswa\MahasiswaKelasController;
 use App\Http\Controllers\Mahasiswa\MahasiswaBeliController;
@@ -61,8 +62,18 @@ Route::post('/payment/notification', [PaymentController::class, 'notification'])
 Route::prefix('admin')->middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('admin.dashboard');
     Route::get('/mahasiswa', [AdminController::class, 'mahasiswa'])->name('admin.mahasiswa');
+    Route::put('/mahasiswa/{user}', [AdminController::class, 'updateMahasiswa'])->name('admin.mahasiswa.update');
+    Route::get('/mahasiswa/riwayat-kelas', [AdminController::class, 'riwayatKelasMahasiswa'])->name('admin.mahasiswa.riwayat-kelas');
+    Route::get('/mahasiswa/pindah-kelas', [AdminController::class, 'pindahKelas'])->name('admin.mahasiswa.pindah-kelas');
+    Route::post('/mahasiswa/pindah-kelas', [AdminController::class, 'storePindahKelas'])->name('admin.mahasiswa.pindah-kelas.store');
+    Route::post('/mahasiswa/pindah-kelas/{pindahKelas}/approve', [AdminController::class, 'approvePindahKelas'])->name('admin.mahasiswa.pindah-kelas.approve');
+    Route::post('/mahasiswa/pindah-kelas/{pindahKelas}/reject', [AdminController::class, 'rejectPindahKelas'])->name('admin.mahasiswa.pindah-kelas.reject');
+
     Route::get('/pengajar', [AdminController::class, 'pengajar'])->name('admin.pengajar');
     Route::post('/pengajar', [AdminController::class, 'storePengajar'])->name('admin.pengajar.store');
+    Route::put('/pengajar/{user}', [AdminController::class, 'updatePengajar'])->name('admin.pengajar.update');
+    Route::get('/pengajar/kelas', [AdminController::class, 'kelasPengajar'])->name('admin.pengajar.kelas');
+    Route::put('/pengajar/kelas/{kela}', [AdminController::class, 'updateKelasPengajar'])->name('admin.pengajar.kelas.update');
     Route::delete('/users/{user}', [AdminController::class, 'destroyUser'])->name('admin.users.destroy');
 
     // Change Password
@@ -111,6 +122,7 @@ Route::prefix('pengajar')->middleware(['auth', 'role:pengajar'])->group(function
     // Pertemuan & Tugas
     Route::post('/kelas/{kela}/pertemuan', [PengajarKelasController::class, 'storePertemuan'])->name('pengajar.pertemuan.store');
     Route::get('/pertemuan/{pertemuan}', [PengajarKelasController::class, 'showPertemuan'])->name('pengajar.pertemuan.show');
+    Route::put('/pertemuan/{pertemuan}/meeting', [PengajarKelasController::class, 'updatePertemuanMeeting'])->name('pengajar.pertemuan.meeting');
     Route::delete('/pertemuan/{pertemuan}', [PengajarKelasController::class, 'destroyPertemuan'])->name('pengajar.pertemuan.destroy');
 
     // Absensi & Nilai
@@ -124,9 +136,14 @@ Route::prefix('pengajar')->middleware(['auth', 'role:pengajar'])->group(function
     Route::get('/kelas/{kela}/kuis/create', [PengajarKuisController::class, 'create'])->name('pengajar.kuis.create');
     Route::post('/kelas/{kela}/kuis', [PengajarKuisController::class, 'store'])->name('pengajar.kuis.store');
     Route::get('/kuis/{kui}', [PengajarKuisController::class, 'show'])->name('pengajar.kuis.show');
+    Route::put('/kuis/{kui}/kkm', [PengajarKuisController::class, 'updateKkm'])->name('pengajar.kuis.kkm');
     Route::post('/kuis/{kui}/nilai-essay', [PengajarKuisController::class, 'nilaiEssay'])->name('pengajar.kuis.nilai-essay');
     Route::put('/kuis/{kui}/toggle', [PengajarKuisController::class, 'toggleActive'])->name('pengajar.kuis.toggle');
     Route::delete('/kuis/{kui}', [PengajarKuisController::class, 'destroy'])->name('pengajar.kuis.destroy');
+
+    // Student Progress
+    Route::get('/student-progress', [PengajarProgressController::class, 'index'])->name('pengajar.progress.index');
+    Route::get('/student-progress/{kela}/{mahasiswa}', [PengajarProgressController::class, 'show'])->name('pengajar.progress.show');
 
     // Profile
     Route::get('/profile', [PengajarProfileController::class, 'index'])->name('pengajar.profile');
@@ -139,11 +156,13 @@ Route::prefix('mahasiswa')->middleware(['auth', 'role:mahasiswa', 'device.limit'
 
     // Kelas Saya
     Route::get('/kelas', [MahasiswaKelasController::class, 'index'])->name('mahasiswa.kelas.index');
+    Route::post('/pindah-kelas', [MahasiswaKelasController::class, 'requestPindahKelas'])->name('mahasiswa.pindah-kelas.store');
     Route::get('/kelas/{kela}', [MahasiswaKelasController::class, 'show'])->name('mahasiswa.kelas.show');
     Route::get('/pertemuan/{pertemuan}', [MahasiswaKelasController::class, 'showPertemuan'])->name('mahasiswa.pertemuan.show');
     Route::post('/tugas/{pertemuan}/submit', [MahasiswaKelasController::class, 'submitTugas'])->name('mahasiswa.tugas.submit');
 
-    // Secure PDF Download (watermarked)
+    // Secure PDF Download & Inline Preview
+    Route::get('/materi/{materiFile}/preview', [MahasiswaKelasController::class, 'previewMateri'])->name('mahasiswa.materi.preview');
     Route::get('/materi/{materiFile}/download', [MahasiswaKelasController::class, 'downloadMateri'])->name('mahasiswa.materi.download');
 
     // Kuis

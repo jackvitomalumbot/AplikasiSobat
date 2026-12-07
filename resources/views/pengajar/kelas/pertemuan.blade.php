@@ -64,6 +64,38 @@
     </div>
 </div>
 
+{{-- Link Meeting Online (Google Meet / Zoom) --}}
+<div class="card" style="margin-bottom: var(--space-xl); cursor: default; border-left: 4px solid var(--primary);">
+    <div class="card-body">
+        <div class="d-flex justify-between align-center flex-wrap gap-md mb-md">
+            <div>
+                <h3 class="headline-sm" style="margin: 0;">📹 Link Pertemuan Online (Google Meet / Zoom)</h3>
+                <p class="body-xs text-muted" style="margin: 4px 0 0;">Tambahkan atau perbarui tautan Google Meet / Zoom agar mahasiswa dapat langsung bergabung ke sesi live.</p>
+            </div>
+            @if($pertemuan->safe_meeting_url)
+                <a href="{{ $pertemuan->safe_meeting_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
+                    Gabung {{ $pertemuan->meeting_platform }} ↗
+                </a>
+            @endif
+        </div>
+        <form method="POST" action="{{ route('pengajar.pertemuan.meeting', $pertemuan) }}" class="d-flex gap-sm flex-wrap align-center">
+            @csrf @method('PUT')
+            <input type="url"
+                   class="form-control"
+                   name="meeting_url"
+                   value="{{ old('meeting_url', $pertemuan->meeting_url) }}"
+                   placeholder="https://meet.google.com/... atau https://zoom.us/j/..."
+                   style="flex: 1; min-width: 260px;">
+            <button type="submit" class="btn btn-outline btn-sm">Simpan Link Meeting</button>
+        </form>
+        @if($pertemuan->safe_meeting_url)
+            <div class="body-xs text-muted mt-xs">
+                Tautan aktif ({{ $pertemuan->meeting_platform }}): <a href="{{ $pertemuan->safe_meeting_url }}" target="_blank" rel="noopener noreferrer" style="color: var(--primary);">{{ $pertemuan->safe_meeting_url }}</a>
+            </div>
+        @endif
+    </div>
+</div>
+
 {{-- YouTube Video Embed --}}
 @if($pertemuan->youtubeEmbedId)
 <div class="card" style="margin-bottom: var(--space-xl);">
@@ -92,6 +124,52 @@
     </div>
 </div>
 @endif
+
+{{-- Kuis Modul Pembelajaran --}}
+<div class="card" style="margin-bottom: var(--space-xl);">
+    <div class="card-header d-flex justify-between align-center flex-wrap gap-sm">
+        <h3 class="headline-sm" style="margin: 0;">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="vertical-align: middle; margin-right: 4px;"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 14l2 2 4-4"/></svg>
+            Kuis pada Modul Ini ({{ $pertemuan->kuis->count() }})
+        </h3>
+        <a href="{{ route('pengajar.kuis.create', [$kelas, 'pertemuan_id' => $pertemuan->id]) }}" class="btn btn-primary btn-sm">
+            + Buat Kuis di Modul Ini
+        </a>
+    </div>
+    <div class="card-body">
+        @if($pertemuan->kuis->count() > 0)
+            <div style="display: grid; gap: var(--space-sm);">
+                @foreach($pertemuan->kuis as $kuis)
+                <div style="padding: var(--space-md); border-radius: var(--radius-sm); background: var(--surface-container-low); border: 1px solid var(--outline-variant); border-left: 4px solid {{ $kuis->is_active ? 'var(--primary)' : 'var(--outline-variant)' }}; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-md);">
+                    <div style="flex: 1; min-width: 220px;">
+                        <div class="d-flex align-center gap-xs flex-wrap mb-xs">
+                            <strong>{{ $kuis->judul }}</strong>
+                            <span class="badge {{ $kuis->is_active ? 'badge-success' : 'badge-neutral' }}" style="font-size:10px;">
+                                {{ $kuis->is_active ? 'Aktif' : 'Nonaktif' }}
+                            </span>
+                        </div>
+                        @if($kuis->deskripsi)
+                            <p class="body-xs text-muted mb-xs">{{ Str::limit($kuis->deskripsi, 100) }}</p>
+                        @endif
+                        <div class="body-xs text-muted">
+                            {{ $kuis->soal->count() }} soal · {{ $kuis->durasi_menit }} menit · KKM {{ $kuis->effectiveKkm() }} · Dikerjakan: {{ $kuis->hasil->where('waktu_selesai', '!=', null)->count() }}/{{ $enrolledMahasiswa->count() }} mahasiswa
+                        </div>
+                    </div>
+                    <div class="d-flex gap-xs">
+                        <a href="{{ route('pengajar.kuis.show', $kuis) }}" class="btn btn-outline btn-sm">Detail & Nilai</a>
+                        <form method="POST" action="{{ route('pengajar.kuis.destroy', $kuis) }}" style="display:inline;">
+                            @csrf @method('DELETE')
+                            <button type="submit" class="btn btn-ghost btn-sm" data-confirm="Hapus kuis {{ $kuis->judul }}?" style="color:var(--error);">Hapus</button>
+                        </form>
+                    </div>
+                </div>
+                @endforeach
+            </div>
+        @else
+            <p class="text-muted body-sm" style="margin: 0;">Belum ada kuis pada modul ini. Klik tombol <strong>+ Buat Kuis di Modul Ini</strong> untuk menambahkannya langsung di dalam modul.</p>
+        @endif
+    </div>
+</div>
 
 {{-- Absensi Section --}}
 <div class="card" style="margin-bottom: var(--space-xl);">

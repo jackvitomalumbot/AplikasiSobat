@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="public-view-75">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,8 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Manrope:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=75">
 </head>
 <body>
     {{-- Top Navigation --}}
@@ -21,11 +20,14 @@
                 @include('components.logo', ['size' => 56])
                 <span>SobatMedis</span>
             </a>
-            <nav class="topnav-links">
+
+            {{-- Desktop nav links --}}
+            <nav class="topnav-links" id="topnav-links">
                 <a href="{{ url('/') }}" class="{{ request()->is('/') ? 'active' : '' }}">Beranda</a>
                 <a href="{{ url('/info') }}" class="{{ request()->is('info') ? 'active' : '' }}">Info</a>
                 <a href="{{ url('/bantuan') }}" class="{{ request()->is('bantuan') ? 'active' : '' }}">Pusat Bantuan</a>
             </nav>
+
             <div class="topnav-actions">
                 @auth
                     @php $role = auth()->user()->role; @endphp
@@ -37,9 +39,25 @@
                 @else
                     <a href="{{ url('/login') }}" class="btn btn-primary btn-sm" id="btn-login">Login</a>
                 @endauth
+
+                {{-- Hamburger button (mobile only) --}}
+                <button class="topnav-hamburger" id="topnav-hamburger" aria-label="Buka menu" aria-expanded="false">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
             </div>
         </div>
     </header>
+
+    {{-- Mobile Menu --}}
+    <div class="topnav-mobile-menu" id="topnav-mobile-menu">
+        <nav class="topnav-mobile-links">
+            <a href="{{ url('/') }}" class="{{ request()->is('/') ? 'active' : '' }}">Beranda</a>
+            <a href="{{ url('/info') }}" class="{{ request()->is('info') ? 'active' : '' }}">Info</a>
+            <a href="{{ url('/bantuan') }}" class="{{ request()->is('bantuan') ? 'active' : '' }}">Pusat Bantuan</a>
+        </nav>
+    </div>
 
     {{-- Flash Messages --}}
     @if(session('success'))
@@ -70,5 +88,29 @@
 
     <script src="{{ asset('js/app.js') }}"></script>
     @stack('scripts')
+
+    <script>
+        // Hamburger toggle
+        (function() {
+            var hamburger = document.getElementById('topnav-hamburger');
+            var mobileMenu = document.getElementById('topnav-mobile-menu');
+            if (!hamburger || !mobileMenu) return;
+
+            hamburger.addEventListener('click', function () {
+                var isOpen = mobileMenu.classList.toggle('open');
+                hamburger.classList.toggle('open', isOpen);
+                hamburger.setAttribute('aria-expanded', String(isOpen));
+            });
+
+            // Tutup saat klik link
+            mobileMenu.querySelectorAll('a').forEach(function(link) {
+                link.addEventListener('click', function() {
+                    mobileMenu.classList.remove('open');
+                    hamburger.classList.remove('open');
+                    hamburger.setAttribute('aria-expanded', 'false');
+                });
+            });
+        })();
+    </script>
 </body>
 </html>

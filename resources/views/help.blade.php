@@ -11,7 +11,7 @@
             <p>Ada kendala atau pertanyaan? Kami siap membantu Anda melalui email atau WhatsApp.</p>
         </div>
 
-        <div class="grid grid-2" style="max-width: 900px; margin: 0 auto;">
+        <div class="grid grid-2" style="width: 100%;">
             {{-- Chat via Email --}}
             <div class="card" style="cursor: default;" id="card-email-help">
                 <div class="card-body">
@@ -98,7 +98,7 @@
         </div>
 
         {{-- FAQ Section --}}
-        <div style="max-width: 700px; margin: var(--space-xl) auto 0;">
+        <div style="width: 100%; margin: var(--space-xl) auto 0;">
             <h2 class="headline-md text-center mb-lg">Pertanyaan Umum (FAQ)</h2>
 
             <div class="card mb-md" style="cursor: default;" id="faq-1">

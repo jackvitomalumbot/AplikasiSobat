@@ -105,6 +105,27 @@
     </div>
 </div>
 
+{{-- Link Meeting Online (Google Meet / Zoom) --}}
+@if($pertemuan->safe_meeting_url)
+<div class="card" style="margin-bottom: var(--space-xl); cursor: default; border-left: 4px solid var(--primary); background: var(--surface-container-low);">
+    <div class="card-body d-flex justify-between align-center flex-wrap gap-md">
+        <div>
+            <div class="d-flex align-center gap-xs mb-xs">
+                <span class="badge badge-primary">Live Session · {{ $pertemuan->meeting_platform }}</span>
+            </div>
+            <h3 class="headline-sm" style="margin: 0;">📹 Ruang Pertemuan {{ $pertemuan->meeting_platform }}</h3>
+            <p class="body-xs text-muted" style="margin: 4px 0 0; word-break: break-all;">{{ $pertemuan->safe_meeting_url }}</p>
+        </div>
+        <a href="{{ $pertemuan->safe_meeting_url }}"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="btn btn-primary">
+            Gabung {{ $pertemuan->meeting_platform }} Sekarang ↗
+        </a>
+    </div>
+</div>
+@endif
+
 {{-- YouTube Video Embed --}}
 @if($pertemuan->youtubeEmbedId)
 <div class="card" style="margin-bottom: var(--space-xl);">
@@ -152,23 +173,138 @@
 
 {{-- File Materi --}}
 @if($pertemuan->materiFiles->count() > 0)
-<div class="card" style="margin-bottom: var(--space-xl);">
-    <div class="card-body">
-        <h3 class="headline-sm mb-md">
+<div class="card accordion-card" id="materi-card" style="margin-bottom: var(--space-xl); cursor: default;">
+    <div class="card-header d-flex justify-between align-center flex-wrap gap-sm">
+        <h3 class="headline-sm" style="margin: 0;">
             <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="vertical-align: middle;"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg>
-            File Materi
+            File Materi ({{ $pertemuan->materiFiles->count() }})
         </h3>
-        <div class="timeline-files">
+        <span class="badge badge-primary">Bisa dibaca langsung tanpa download</span>
+    </div>
+    <div class="card-body">
+        <div style="display: grid; gap: 10px;">
             @foreach($pertemuan->materiFiles as $file)
-                <a href="{{ route('mahasiswa.materi.download', $file) }}"
-                   class="timeline-file"
-                   title="Download sebagai Secure PDF · {{ $file->file_name }}">
-                    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    {{ $file->file_name }}
-                    <span style="font-size:10px;opacity:0.6;margin-left:4px;">(Secure PDF)</span>
-                </a>
+            @php
+                $fileExt = strtoupper(pathinfo($file->file_name, PATHINFO_EXTENSION) ?: 'FILE');
+                $previewSrc = route('mahasiswa.materi.preview', $file) . ($fileExt === 'PDF' ? '#toolbar=0&navpanes=0' : '');
+            @endphp
+            <div class="materi-file-row"
+                 data-file-id="{{ $file->id }}"
+                 style="padding: 12px 14px; border-radius: var(--radius-sm); background: var(--surface-container-low); border: 1px solid var(--outline-variant); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <div class="d-flex align-center gap-sm" style="min-width: 220px; flex: 1;">
+                    <span class="badge badge-neutral" style="font-family: var(--font-mono); font-size: 10px;">{{ $fileExt }}</span>
+                    <span class="body-sm fw-600" style="word-break: break-word;">{{ $file->file_name }}</span>
+                </div>
+                <div class="d-flex gap-xs flex-wrap">
+                    <button type="button"
+                            class="btn btn-primary btn-sm"
+                            data-preview-url="{{ $previewSrc }}"
+                            data-file-name="{{ $file->file_name }}"
+                            data-file-ext="{{ $fileExt }}"
+                            data-file-id="{{ $file->id }}"
+                            onclick="openMateriReader(this)">
+                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        Lihat Isi Langsung
+                    </button>
+                    <a href="{{ route('mahasiswa.materi.download', $file) }}"
+                       class="btn btn-outline btn-sm"
+                       title="Download sebagai Secure PDF · {{ $file->file_name }}">
+                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        Download (Secure PDF)
+                    </a>
+                </div>
+            </div>
             @endforeach
         </div>
+
+        {{-- Inline Document Reader (Slide Down / Slide Up) --}}
+        <div id="materi-reader-panel" class="modul-collapse" style="margin-top: 14px;">
+            <div class="modul-collapse-inner">
+                <div id="materi-reader-box" style="border: 1px solid var(--primary); border-radius: var(--radius-md); overflow: hidden; background: var(--surface-container-lowest);">
+                    <div class="d-flex justify-between align-center flex-wrap gap-sm" style="padding: 10px 14px; background: var(--surface-container-low); border-bottom: 1px solid var(--outline-variant);">
+                        <div class="d-flex align-center gap-xs">
+                            <span id="reader-badge-ext" class="badge badge-primary" style="font-size: 10px;">DOC</span>
+                            <strong id="reader-title" class="body-sm">Pratinjau Materi</strong>
+                        </div>
+                        <div class="d-flex gap-xs flex-wrap">
+                            <a id="reader-tab-link" href="#" target="_blank" class="btn btn-ghost btn-sm">Buka Tab Baru</a>
+                            <button type="button" class="btn btn-outline btn-sm" id="btn-reader-fullscreen" onclick="toggleReaderFullscreen()">Layar Penuh</button>
+                            <button type="button" class="btn btn-danger btn-sm" onclick="closeMateriReader()">Tutup</button>
+                        </div>
+                    </div>
+                    <iframe id="materi-reader-frame"
+                            src="about:blank"
+                            title="Pratinjau Isi Materi"
+                            style="width: 100%; height: 680px; border: none; display: block; background: #f5f3ee;"></iframe>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@endif
+
+{{-- Kuis Modul Pembelajaran --}}
+@if($pertemuan->kuis->count() > 0)
+<div class="card" style="margin-bottom: var(--space-xl); cursor: default; border-top: 3px solid var(--primary);">
+    <div class="card-header d-flex justify-between align-center">
+        <h3 class="headline-sm" style="margin: 0;">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="vertical-align: middle; margin-right: 4px;"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 14l2 2 4-4"/></svg>
+            Kuis Modul Ini
+        </h3>
+        <span class="badge badge-primary">{{ $pertemuan->kuis->count() }} kuis</span>
+    </div>
+    <div class="card-body" style="display: grid; gap: var(--space-md);">
+        @foreach($pertemuan->kuis as $kuis)
+        @php
+            $hasilKuis = $kuis->hasil->where('mahasiswa_id', auth()->id())->first();
+            $isCompleted = $hasilKuis && $hasilKuis->isCompleted();
+            $kuisKkm = $kuis->effectiveKkm();
+            $lulus = $isCompleted && $hasilKuis->nilai >= $kuisKkm;
+        @endphp
+        <div style="padding: var(--space-md); border-radius: var(--radius-sm); background: var(--surface-container-low); border: 1px solid var(--outline-variant); border-left: 4px solid {{ $isCompleted ? ($lulus ? 'var(--success)' : 'var(--error)') : 'var(--primary)' }}; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-md);">
+            <div style="flex: 1; min-width: 240px;">
+                <div class="d-flex align-center gap-sm flex-wrap mb-xs">
+                    <h4 class="headline-sm" style="margin: 0; font-size: 16px;">{{ $kuis->judul }}</h4>
+                    @if($isCompleted)
+                        <span class="badge {{ $lulus ? 'badge-success' : 'badge-danger' }}">
+                            {{ $lulus ? '✅ Lulus KKM' : '❌ Tidak Lulus KKM' }}
+                        </span>
+                    @elseif($kuis->isExpired())
+                        <span class="badge badge-danger">Expired</span>
+                    @else
+                        <span class="badge badge-primary">Tersedia</span>
+                    @endif
+                </div>
+                @if($kuis->deskripsi)
+                    <p class="body-sm text-muted mb-xs">{{ $kuis->deskripsi }}</p>
+                @endif
+                <div class="d-flex gap-sm flex-wrap align-center">
+                    <span class="badge badge-neutral">{{ $kuis->soal->count() }} soal</span>
+                    <span class="badge badge-neutral">{{ $kuis->durasi_menit }} menit</span>
+                    <span class="badge badge-warning">KKM: {{ $kuisKkm }}</span>
+                    @if($kuis->deadline)
+                        <span class="badge {{ $kuis->isExpired() ? 'badge-danger' : 'badge-neutral' }}">Deadline: {{ $kuis->deadline->format('d M Y H:i') }}</span>
+                    @endif
+                    @if($isCompleted)
+                        <span class="body-sm fw-700" style="color: {{ $lulus ? 'var(--success)' : 'var(--error)' }};">
+                            Nilai Anda: {{ $hasilKuis->nilai }} ({{ $hasilKuis->total_benar }}/{{ $hasilKuis->max_poin }} benar)
+                        </span>
+                    @endif
+                </div>
+            </div>
+            <div>
+                @if($isCompleted)
+                    <a href="{{ route('mahasiswa.kuis.hasil', $kuis) }}" class="btn btn-outline btn-sm">
+                        {{ $lulus ? 'Lihat Hasil' : 'Lihat Hasil & Rekomendasi' }}
+                    </a>
+                @elseif(!$kuis->isExpired())
+                    <a href="{{ route('mahasiswa.kuis.show', $kuis) }}" class="btn btn-primary btn-sm">
+                        Kerjakan Kuis
+                    </a>
+                @endif
+            </div>
+        </div>
+        @endforeach
     </div>
 </div>
 @endif
@@ -223,5 +359,74 @@
         </form>
     </div>
 </div>
+@endif
+
+@if($pertemuan->materiFiles->count() > 0)
+@push('scripts')
+<script>
+function openMateriReader(btn) {
+    const card = document.getElementById('materi-card');
+    const frame = document.getElementById('materi-reader-frame');
+    const titleEl = document.getElementById('reader-title');
+    const badgeEl = document.getElementById('reader-badge-ext');
+    const tabLink = document.getElementById('reader-tab-link');
+
+    const url = btn.dataset.previewUrl;
+    titleEl.textContent = btn.dataset.fileName;
+    badgeEl.textContent = btn.dataset.fileExt;
+    tabLink.href = url;
+    frame.src = url;
+
+    document.querySelectorAll('.materi-file-row').forEach(row => {
+        row.style.borderColor = row.dataset.fileId === btn.dataset.fileId ? 'var(--primary)' : 'var(--outline-variant)';
+    });
+
+    card.classList.add('is-open');
+    document.getElementById('materi-reader-panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function closeMateriReader() {
+    const card = document.getElementById('materi-card');
+    const box = document.getElementById('materi-reader-box');
+    const frame = document.getElementById('materi-reader-frame');
+
+    if (document.fullscreenElement === box) {
+        document.exitFullscreen().catch(() => {});
+    }
+    card.classList.remove('is-open');
+    setTimeout(() => {
+        if (!card.classList.contains('is-open')) {
+            frame.src = 'about:blank';
+        }
+    }, 350);
+}
+
+function toggleReaderFullscreen() {
+    const box = document.getElementById('materi-reader-box');
+    const frame = document.getElementById('materi-reader-frame');
+    const btn = document.getElementById('btn-reader-fullscreen');
+    if (!document.fullscreenElement) {
+        if (box.requestFullscreen) {
+            box.requestFullscreen().then(() => {
+                frame.style.height = 'calc(100vh - 52px)';
+                btn.textContent = 'Keluar Layar Penuh';
+            }).catch(() => {});
+        }
+    } else {
+        document.exitFullscreen().catch(() => {});
+    }
+}
+
+document.addEventListener('fullscreenchange', function () {
+    const box = document.getElementById('materi-reader-box');
+    const frame = document.getElementById('materi-reader-frame');
+    const btn = document.getElementById('btn-reader-fullscreen');
+    if (document.fullscreenElement !== box && frame && btn) {
+        frame.style.height = '680px';
+        btn.textContent = 'Layar Penuh';
+    }
+});
+</script>
+@endpush
 @endif
 @endsection

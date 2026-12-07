@@ -6,14 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Models\Kuis;
 use App\Models\KuisHasil;
 use App\Models\KuisJawaban;
+use App\Services\RecommendationService;
 use Illuminate\Http\Request;
 
 class MahasiswaKuisController extends Controller
 {
     /**
-     * KKM (Kriteria Ketuntasan Minimal)
+     * Default KKM fallback (Kriteria Ketuntasan Minimal)
      */
-    const KKM = 75;
+    const KKM = Kuis::DEFAULT_KKM;
 
     /* ─── Take Quiz ─── */
 
@@ -47,6 +48,7 @@ class MahasiswaKuisController extends Controller
             ]);
         }
 
+        $kui->load('pertemuan');
         $soal = $kui->acak_soal ? $kui->soal()->inRandomOrder()->get() : $kui->soal;
 
         return view('mahasiswa.kuis.show', compact('kui', 'kelas', 'soal', 'hasil'));
@@ -107,6 +109,11 @@ class MahasiswaKuisController extends Controller
     public function hasil(Kuis $kui)
     {
         $user = auth()->user();
+        $kelas = $kui->kelas;
+
+        // Ensure student is enrolled in this class
+        $enrolled = $kelas->activeEnrollments()->where('mahasiswa_id', $user->id)->exists();
+        if (!$enrolled) abort(403, 'Anda tidak terdaftar di kelas ini.');
 
         $hasil = KuisHasil::where('kuis_id', $kui->id)
             ->where('mahasiswa_id', $user->id)
@@ -114,11 +121,22 @@ class MahasiswaKuisController extends Controller
             ->first();
 
         if (!$hasil) abort(404, 'Anda belum mengerjakan kuis ini.');
+        if (!$hasil->isCompleted()) {
+            return redirect()->route('mahasiswa.kuis.show', $kui)->with('info', 'Silakan selesaikan kuis terlebih dahulu.');
+        }
 
-        $kelas = $kui->kelas;
-        $kui->load('soal');
-        $kkm = self::KKM;
+        $kui->load(['soal', 'pertemuan']);
+        $kkm = $kui->effectiveKkm();
 
-        return view('mahasiswa.kuis.hasil', compact('kui', 'kelas', 'hasil', 'kkm'));
+        // Content-Based Filtering: TF-IDF + Cosine Similarity recommendations
+        $rekomendasi = [];
+        $rekomendasiKelas = [];
+        if ($hasil->nilai < $kkm) {
+            $service = new RecommendationService();
+            $rekomendasi = $service->recommend($kui, 5);
+            $rekomendasiKelas = $service->recommendSimilarClasses($kui, $user->id, 4);
+        }
+
+        return view('mahasiswa.kuis.hasil', compact('kui', 'kelas', 'hasil', 'kkm', 'rekomendasi', 'rekomendasiKelas'));
     }
 }

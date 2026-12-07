@@ -3,10 +3,17 @@
 
 @section('content')
 <div class="mb-lg">
-    <a href="{{ route('mahasiswa.kelas.show', $kelas) }}" class="body-sm text-muted d-inline-flex align-center gap-xs mb-sm" style="text-decoration:none;">
-        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
-        Kembali ke {{ $kelas->nama_kelas }}
-    </a>
+    @if($kui->pertemuan)
+        <a href="{{ route('mahasiswa.pertemuan.show', $kui->pertemuan) }}" class="body-sm text-muted d-inline-flex align-center gap-xs mb-sm" style="text-decoration:none;">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+            Kembali ke Modul: {{ $kui->pertemuan->judul }}
+        </a>
+    @else
+        <a href="{{ route('mahasiswa.kelas.show', $kelas) }}" class="body-sm text-muted d-inline-flex align-center gap-xs mb-sm" style="text-decoration:none;">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+            Kembali ke {{ $kelas->nama_kelas }}
+        </a>
+    @endif
     <h1 class="headline-lg">{{ $kui->judul }}</h1>
     @if($kui->deskripsi)
         <p class="text-muted">{{ $kui->deskripsi }}</p>
@@ -19,7 +26,7 @@
         <div>
             <span class="badge badge-primary">{{ $soal->count() }} Soal</span>
             <span class="badge badge-neutral">Durasi: {{ $kui->durasi_menit }} menit</span>
-            <span class="badge badge-warning">KKM: 75</span>
+            <span class="badge badge-warning">KKM: {{ $kui->effectiveKkm() }}</span>
             @if($kui->deadline)
                 <span class="badge badge-warning">Deadline: {{ $kui->deadline->format('d M Y H:i') }}</span>
             @endif

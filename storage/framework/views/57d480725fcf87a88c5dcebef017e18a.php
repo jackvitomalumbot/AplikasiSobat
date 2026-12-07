@@ -1,28 +1,33 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="public-view-75">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="<?php echo $__env->yieldContent('meta_description', 'SobatMedis — Platform Pembelajaran Medis Online'); ?>">
+    <link rel="icon" type="image/png" href="<?php echo e(asset('images/logo.png')); ?>">
     <meta name="csrf-token" content="<?php echo e(csrf_token()); ?>">
     <title><?php echo $__env->yieldContent('title', 'Beranda'); ?> — SobatMedis</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="<?php echo e(asset('css/app.css')); ?>">
+    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Manrope:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="<?php echo e(asset('css/app.css')); ?>?v=75">
 </head>
 <body>
     
     <header class="topnav" id="topnav">
         <div class="container d-flex justify-between align-center">
             <a href="<?php echo e(url('/')); ?>" class="topnav-brand">
-                <svg width="28" height="28" fill="none" stroke="var(--primary)" stroke-width="2" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                <?php echo $__env->make('components.logo', ['size' => 56], array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
                 <span>SobatMedis</span>
             </a>
-            <nav class="topnav-links">
-                <a href="<?php echo e(url('/')); ?>" class="<?php echo e(request()->is('/') ? 'active' : ''); ?>">Dashboard</a>
+
+            
+            <nav class="topnav-links" id="topnav-links">
+                <a href="<?php echo e(url('/')); ?>" class="<?php echo e(request()->is('/') ? 'active' : ''); ?>">Beranda</a>
+                <a href="<?php echo e(url('/info')); ?>" class="<?php echo e(request()->is('info') ? 'active' : ''); ?>">Info</a>
                 <a href="<?php echo e(url('/bantuan')); ?>" class="<?php echo e(request()->is('bantuan') ? 'active' : ''); ?>">Pusat Bantuan</a>
             </nav>
+
             <div class="topnav-actions">
                 <?php if(auth()->guard()->check()): ?>
                     <?php $role = auth()->user()->role; ?>
@@ -34,9 +39,25 @@
                 <?php else: ?>
                     <a href="<?php echo e(url('/login')); ?>" class="btn btn-primary btn-sm" id="btn-login">Login</a>
                 <?php endif; ?>
+
+                
+                <button class="topnav-hamburger" id="topnav-hamburger" aria-label="Buka menu" aria-expanded="false">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
             </div>
         </div>
     </header>
+
+    
+    <div class="topnav-mobile-menu" id="topnav-mobile-menu">
+        <nav class="topnav-mobile-links">
+            <a href="<?php echo e(url('/')); ?>" class="<?php echo e(request()->is('/') ? 'active' : ''); ?>">Beranda</a>
+            <a href="<?php echo e(url('/info')); ?>" class="<?php echo e(request()->is('info') ? 'active' : ''); ?>">Info</a>
+            <a href="<?php echo e(url('/bantuan')); ?>" class="<?php echo e(request()->is('bantuan') ? 'active' : ''); ?>">Pusat Bantuan</a>
+        </nav>
+    </div>
 
     
     <?php if(session('success')): ?>
@@ -67,6 +88,30 @@
 
     <script src="<?php echo e(asset('js/app.js')); ?>"></script>
     <?php echo $__env->yieldPushContent('scripts'); ?>
+
+    <script>
+        // Hamburger toggle
+        (function() {
+            var hamburger = document.getElementById('topnav-hamburger');
+            var mobileMenu = document.getElementById('topnav-mobile-menu');
+            if (!hamburger || !mobileMenu) return;
+
+            hamburger.addEventListener('click', function () {
+                var isOpen = mobileMenu.classList.toggle('open');
+                hamburger.classList.toggle('open', isOpen);
+                hamburger.setAttribute('aria-expanded', String(isOpen));
+            });
+
+            // Tutup saat klik link
+            mobileMenu.querySelectorAll('a').forEach(function(link) {
+                link.addEventListener('click', function() {
+                    mobileMenu.classList.remove('open');
+                    hamburger.classList.remove('open');
+                    hamburger.setAttribute('aria-expanded', 'false');
+                });
+            });
+        })();
+    </script>
 </body>
 </html>
 <?php /**PATH C:\laragon\www\AplikasiSobatMedis\resources\views/layouts/app.blade.php ENDPATH**/ ?>

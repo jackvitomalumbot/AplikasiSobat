@@ -106,4 +106,24 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 
+  /* ─── Accordion (Slide Down / Slide Up: Modul, Peringatan KKM, Card & Sidebar Menu) ─── */
+  document.addEventListener('click', function (e) {
+    var sidebarTrigger = e.target.closest('.sidebar-group-trigger');
+    if (sidebarTrigger) {
+      var group = sidebarTrigger.closest('.sidebar-group');
+      if (group) {
+        var openGroup = group.classList.toggle('is-open');
+        sidebarTrigger.setAttribute('aria-expanded', openGroup ? 'true' : 'false');
+      }
+      return;
+    }
+
+    var trigger = e.target.closest('.modul-trigger, .kkm-warning-trigger, .accordion-trigger');
+    if (!trigger) return;
+    var item = trigger.closest('.timeline-item, .kkm-warning-card, .accordion-card');
+    if (!item) return;
+    var isOpen = item.classList.toggle('is-open');
+    trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  });
+
 });

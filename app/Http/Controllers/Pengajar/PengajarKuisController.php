@@ -7,21 +7,30 @@ use App\Models\Kelas;
 use App\Models\Kuis;
 use App\Models\KuisHasil;
 use App\Models\KuisSoal;
+use App\Models\Pertemuan;
 use Illuminate\Http\Request;
 
 class PengajarKuisController extends Controller
 {
     /**
-     * KKM (Kriteria Ketuntasan Minimal)
+     * Default KKM fallback (Kriteria Ketuntasan Minimal)
      */
-    const KKM = 75;
+    const KKM = Kuis::DEFAULT_KKM;
 
     /* ─── Create Kuis Form ─── */
 
-    public function create(Kelas $kela)
+    public function create(Request $request, Kelas $kela)
     {
         if ($kela->pengajar_id !== auth()->id()) abort(403);
-        return view('pengajar.kuis.create', ['kelas' => $kela]);
+
+        $pertemuanList = $kela->pertemuan()->orderBy('tanggal')->get();
+        $selectedPertemuanId = $request->query('pertemuan_id');
+
+        return view('pengajar.kuis.create', [
+            'kelas' => $kela,
+            'pertemuanList' => $pertemuanList,
+            'selectedPertemuanId' => $selectedPertemuanId,
+        ]);
     }
 
     /* ─── Store Kuis + Soal ─── */
@@ -30,10 +39,22 @@ class PengajarKuisController extends Controller
     {
         if ($kela->pengajar_id !== auth()->id()) abort(403);
 
+        $hasModules = $kela->pertemuan()->exists();
+
         $request->validate([
+            'pertemuan_id' => [
+                $hasModules ? 'required' : 'nullable',
+                'integer',
+                function ($attribute, $value, $fail) use ($kela) {
+                    if ($value && !Pertemuan::where('id', $value)->where('kelas_id', $kela->id)->exists()) {
+                        $fail('Modul pembelajaran yang dipilih tidak valid untuk kelas ini.');
+                    }
+                },
+            ],
             'judul' => 'required|string|max:255',
             'deskripsi' => 'nullable|string',
             'durasi_menit' => 'required|integer|min:1|max:600',
+            'kkm' => 'required|integer|min:1|max:100',
             'deadline' => 'nullable|date',
             'acak_soal' => 'nullable|boolean',
             'soal' => 'required|array|min:1|max:100',
@@ -43,9 +64,11 @@ class PengajarKuisController extends Controller
 
         $kuis = Kuis::create([
             'kelas_id' => $kela->id,
+            'pertemuan_id' => $request->pertemuan_id ?: null,
             'judul' => $request->judul,
             'deskripsi' => $request->deskripsi,
             'durasi_menit' => $request->durasi_menit,
+            'kkm' => $request->kkm,
             'deadline' => $request->deadline,
             'acak_soal' => $request->boolean('acak_soal'),
         ]);
@@ -70,6 +93,11 @@ class PengajarKuisController extends Controller
             ]);
         }
 
+        if ($kuis->pertemuan_id) {
+            return redirect()->route('pengajar.pertemuan.show', $kuis->pertemuan_id)
+                ->with('success', "Kuis \"{$kuis->judul}\" berhasil ditambahkan ke dalam modul pembelajaran (" . count($request->soal) . " soal).");
+        }
+
         return redirect()->route('pengajar.kelas.show', $kela)->with('success', "Kuis \"{$kuis->judul}\" berhasil dibuat dengan " . count($request->soal) . " soal.");
     }
 
@@ -80,10 +108,27 @@ class PengajarKuisController extends Controller
         $kelas = $kui->kelas;
         if ($kelas->pengajar_id !== auth()->id()) abort(403);
 
-        $kui->load(['soal', 'hasil.mahasiswa', 'hasil.jawaban.soal']);
+        $kui->load(['pertemuan', 'soal', 'hasil.mahasiswa', 'hasil.jawaban.soal']);
         $enrolledCount = $kelas->activeEnrollments()->count();
+        $kkm = $kui->effectiveKkm();
 
-        return view('pengajar.kuis.show', compact('kui', 'kelas', 'enrolledCount'));
+        return view('pengajar.kuis.show', compact('kui', 'kelas', 'enrolledCount', 'kkm'));
+    }
+
+    /* ─── Update KKM Kuis ─── */
+
+    public function updateKkm(Request $request, Kuis $kui)
+    {
+        $kelas = $kui->kelas;
+        if ($kelas->pengajar_id !== auth()->id()) abort(403);
+
+        $validated = $request->validate([
+            'kkm' => 'required|integer|min:1|max:100',
+        ]);
+
+        $kui->update(['kkm' => (int) $validated['kkm']]);
+
+        return back()->with('success', "KKM kuis \"{$kui->judul}\" berhasil diperbarui menjadi {$validated['kkm']}.");
     }
 
     /* ─── Nilai Essay (Benar/Salah) ─── */

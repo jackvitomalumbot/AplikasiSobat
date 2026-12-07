@@ -12,7 +12,7 @@ class Pertemuan extends Model
     protected $table = 'pertemuan';
 
     protected $fillable = [
-        'kelas_id', 'judul', 'deskripsi', 'tanggal', 'tipe', 'deadline', 'instruksi_tugas', 'youtube_url',
+        'kelas_id', 'judul', 'deskripsi', 'tanggal', 'tipe', 'deadline', 'instruksi_tugas', 'youtube_url', 'meeting_url',
     ];
 
     /**
@@ -34,6 +34,31 @@ class Pertemuan extends Model
         }
 
         return null;
+    }
+
+    public function getSafeMeetingUrlAttribute(): ?string
+    {
+        if (!$this->meeting_url) {
+            return null;
+        }
+        $scheme = strtolower((string) parse_url($this->meeting_url, PHP_URL_SCHEME));
+        return in_array($scheme, ['http', 'https'], true) ? $this->meeting_url : null;
+    }
+
+    public function getMeetingPlatformAttribute(): ?string
+    {
+        $url = $this->safe_meeting_url;
+        if (!$url) {
+            return null;
+        }
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+        if (str_contains($host, 'meet.google.com')) {
+            return 'Google Meet';
+        }
+        if (str_contains($host, 'zoom.us') || str_contains($host, 'zoom.com')) {
+            return 'Zoom';
+        }
+        return 'Meeting Online';
     }
 
     protected function casts(): array
@@ -62,6 +87,11 @@ class Pertemuan extends Model
     public function absensi()
     {
         return $this->hasMany(Absensi::class);
+    }
+
+    public function kuis()
+    {
+        return $this->hasMany(Kuis::class)->latest();
     }
 
     public function isTugas(): bool

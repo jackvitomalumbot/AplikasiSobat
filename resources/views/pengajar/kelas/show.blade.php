@@ -16,6 +16,10 @@
             <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             Tambah Pertemuan/Tugas
         </button>
+        <a href="{{ route('pengajar.progress.index', ['kelas_id' => $kelas->id]) }}" class="btn btn-outline">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            Student Progress
+        </a>
         <a href="{{ route('pengajar.absensi.pdf', $kelas) }}" class="btn btn-outline" target="_blank">
             <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
             Download Rekap Absensi (PDF)
@@ -46,7 +50,10 @@
                     <div class="deadline-title">{{ $enrollment->mahasiswa->nama }}</div>
                     <div class="deadline-meta">{{ $enrollment->mahasiswa->email }}</div>
                 </div>
-                <span class="badge badge-success">Aktif</span>
+                <div class="d-flex align-center gap-xs">
+                    <span class="badge badge-success">Aktif</span>
+                    <a href="{{ route('pengajar.progress.show', [$kelas, $enrollment->mahasiswa]) }}" class="btn btn-outline btn-sm">Lihat Progres</a>
+                </div>
             </div>
             @endforeach
         </div>
@@ -57,63 +64,115 @@
 </div>
 
 {{-- Timeline Pertemuan & Tugas --}}
-<h2 class="headline-md mb-lg">Jadwal Pertemuan & Tugas</h2>
+<h2 class="headline-md mb-sm">Jadwal Pertemuan & Tugas</h2>
+<p class="body-sm text-muted mb-lg">Klik judul pertemuan untuk membuka detail modul, absensi, dan kuis di dalamnya.</p>
 
 @if($kelas->pertemuan->count())
 <ul class="timeline">
     @foreach($kelas->pertemuan as $item)
     <li class="timeline-item {{ $item->isTugas() ? 'task' : '' }}">
-        <div class="timeline-date">
-            {{ $item->tanggal->format('d M Y') }}
-            · <span class="badge {{ $item->isTugas() ? 'badge-warning' : 'badge-primary' }}">{{ $item->isTugas() ? 'Tugas' : 'Pertemuan' }}</span>
-            @php
-                $hadirCount = $item->absensi->where('status', 'hadir')->count();
-                $totalEnrolled = $kelas->activeEnrollments->count();
-            @endphp
-            @if($hadirCount > 0)
-                <span class="badge badge-success">{{ $hadirCount }}/{{ $totalEnrolled }} hadir</span>
-            @endif
-            @if($item->isTugas())
-                @php $subCount = $item->tugasSubmissions->count(); @endphp
-                <span class="badge badge-neutral">{{ $subCount }}/{{ $totalEnrolled }} tugas</span>
-            @endif
-        </div>
-
-        {{-- Clickable title → detail page with absensi --}}
-        <a href="{{ url('/pengajar/pertemuan/' . $item->id) }}" class="timeline-title" style="text-decoration:none; color: var(--on-surface); display: block;">
-            {{ $item->judul }}
-            <svg width="14" height="14" fill="none" stroke="var(--primary)" stroke-width="2" viewBox="0 0 24 24" style="vertical-align: middle; margin-left: 4px;"><polyline points="9 18 15 12 9 6"/></svg>
-        </a>
-
-        @if($item->deskripsi)
-            <div class="timeline-body">{{ Str::limit($item->deskripsi, 80) }}</div>
-        @endif
-        @if($item->isTugas() && $item->deadline)
-            <div class="timeline-body mt-xs"><strong>Deadline:</strong> {{ $item->deadline->format('d M Y H:i') }}</div>
-        @endif
-        @if($item->materiFiles->count())
-            <div class="timeline-files">
-                @foreach($item->materiFiles as $file)
-                <a href="{{ asset($file->file_path) }}" target="_blank" class="timeline-file">
-                    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                    {{ $file->file_name }}
-                </a>
-                @endforeach
+        <button type="button" class="modul-trigger" aria-expanded="false">
+            <div class="modul-trigger-main">
+                <div class="timeline-date">
+                    {{ $item->tanggal->format('d M Y') }}
+                    · <span class="badge {{ $item->isTugas() ? 'badge-warning' : 'badge-primary' }}">{{ $item->isTugas() ? 'Tugas' : 'Pertemuan' }}</span>
+                    @php
+                        $hadirCount = $item->absensi->where('status', 'hadir')->count();
+                        $totalEnrolled = $kelas->activeEnrollments->count();
+                    @endphp
+                    @if($hadirCount > 0)
+                        <span class="badge badge-success">{{ $hadirCount }}/{{ $totalEnrolled }} hadir</span>
+                    @endif
+                    @if($item->isTugas())
+                        @php $subCount = $item->tugasSubmissions->count(); @endphp
+                        <span class="badge badge-neutral">{{ $subCount }}/{{ $totalEnrolled }} tugas</span>
+                    @endif
+                    @if($item->kuis->count())
+                        <span class="badge badge-neutral">📝 {{ $item->kuis->count() }} Kuis</span>
+                    @endif
+                    @if($item->safe_meeting_url)
+                        <span class="badge badge-primary">📹 {{ $item->meeting_platform }}</span>
+                    @endif
+                </div>
+                <div class="timeline-title" style="color: var(--on-surface);">
+                    {{ $item->judul }}
+                </div>
             </div>
-        @endif
+            <span class="modul-chevron" aria-hidden="true">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
+        </button>
 
-        <div class="d-flex gap-sm mt-sm align-center">
-            <a href="{{ url('/pengajar/pertemuan/' . $item->id) }}" class="btn btn-outline btn-sm">
-                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
-                Absensi & Detail
-            </a>
-            <form method="POST" action="{{ url('/pengajar/pertemuan/' . $item->id) }}" style="display:inline;">
-                @csrf @method('DELETE')
-                <button type="submit" class="btn btn-ghost btn-sm" data-confirm="Hapus {{ $item->isTugas() ? 'tugas' : 'pertemuan' }} ini?" style="color:var(--error);">
-                    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
-                    Hapus
-                </button>
-            </form>
+        <div class="modul-collapse">
+            <div class="modul-collapse-inner">
+                <div class="modul-panel">
+                    @if($item->deskripsi)
+                        <div class="timeline-body" style="margin-top:0;">{{ $item->deskripsi }}</div>
+                    @endif
+                    @if($item->isTugas() && $item->deadline)
+                        <div class="timeline-body mt-xs"><strong>Deadline:</strong> {{ $item->deadline->format('d M Y H:i') }}</div>
+                    @endif
+                    @if($item->materiFiles->count())
+                        <div class="timeline-files">
+                            @foreach($item->materiFiles as $file)
+                            <a href="{{ asset($file->file_path) }}" target="_blank" class="timeline-file">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                {{ $file->file_name }}
+                            </a>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    {{-- Kuis di dalam modul ini --}}
+                    @if($item->kuis->count())
+                    <div class="mt-md" style="padding-top:12px; border-top:1px dashed var(--outline-variant); display:grid; gap:8px;">
+                        <div class="body-xs text-muted fw-600">Kuis Modul Ini:</div>
+                        @foreach($item->kuis as $kuis)
+                        <div style="padding:10px 14px; border-radius:var(--radius-sm); background:var(--surface-container-low); border:1px solid var(--outline-variant); border-left:3px solid {{ $kuis->is_active ? 'var(--primary)' : 'var(--outline-variant)' }}; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                            <div style="min-width:200px; flex:1;">
+                                <div class="d-flex align-center gap-xs flex-wrap">
+                                    <strong class="body-sm">📝 {{ $kuis->judul }}</strong>
+                                    <span class="badge {{ $kuis->is_active ? 'badge-success' : 'badge-neutral' }}" style="font-size:10px;">{{ $kuis->is_active ? 'Aktif' : 'Nonaktif' }}</span>
+                                </div>
+                                <div class="body-xs text-muted mt-xs">
+                                    {{ $kuis->soal->count() }} soal · {{ $kuis->durasi_menit }} menit · KKM {{ $kuis->effectiveKkm() }} · Dikerjakan: {{ $kuis->hasil->where('waktu_selesai', '!=', null)->count() }}/{{ $kelas->activeEnrollments->count() }}
+                                </div>
+                            </div>
+                            <div class="d-flex gap-xs">
+                                <a href="{{ route('pengajar.kuis.show', $kuis) }}" class="btn btn-outline btn-sm">Detail & Nilai</a>
+                                <form method="POST" action="{{ route('pengajar.kuis.destroy', $kuis) }}" style="display:inline;">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="btn btn-ghost btn-sm" data-confirm="Hapus kuis {{ $kuis->judul }}?" style="color:var(--error);">Hapus</button>
+                                </form>
+                            </div>
+                        </div>
+                        @endforeach
+                    </div>
+                    @endif
+
+                    <div class="d-flex gap-sm mt-md align-center flex-wrap">
+                        @if($item->safe_meeting_url)
+                            <a href="{{ $item->safe_meeting_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
+                                📹 Gabung {{ $item->meeting_platform }} ↗
+                            </a>
+                        @endif
+                        <a href="{{ url('/pengajar/pertemuan/' . $item->id) }}" class="btn btn-outline btn-sm">
+                            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+                            Buka Modul & Absensi
+                        </a>
+                        <a href="{{ route('pengajar.kuis.create', [$kelas, 'pertemuan_id' => $item->id]) }}" class="btn btn-secondary btn-sm">
+                            + Buat Kuis
+                        </a>
+                        <form method="POST" action="{{ url('/pengajar/pertemuan/' . $item->id) }}" style="display:inline;">
+                            @csrf @method('DELETE')
+                            <button type="submit" class="btn btn-ghost btn-sm" data-confirm="Hapus {{ $item->isTugas() ? 'tugas' : 'pertemuan' }} ini?" style="color:var(--error);">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+                                Hapus
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
         </div>
     </li>
     @endforeach
@@ -126,12 +185,11 @@
 </div>
 @endif
 
-{{-- Kuis Section --}}
-<h2 class="headline-md mb-lg mt-xl">Kuis</h2>
-
-@if($kelas->kuis->count())
+{{-- Fallback jika ada kuis lama yang belum ditautkan ke modul --}}
+@if(isset($unassignedKuis) && $unassignedKuis->count())
+<h2 class="headline-md mb-lg mt-xl">Kuis Lainnya (Belum Masuk Modul)</h2>
 <div class="d-flex gap-md flex-wrap">
-    @foreach($kelas->kuis as $kuis)
+    @foreach($unassignedKuis as $kuis)
     <div class="card" style="flex:1; min-width:280px; max-width:400px; cursor:default; border-top:3px solid {{ $kuis->is_active ? 'var(--primary)' : 'var(--outline-variant)' }};">
         <div class="card-body">
             <div class="d-flex justify-between align-center mb-sm">
@@ -144,16 +202,8 @@
             <div class="d-flex gap-sm flex-wrap mb-sm">
                 <span class="badge badge-primary">{{ $kuis->soal->count() }} soal</span>
                 <span class="badge badge-neutral">{{ $kuis->durasi_menit }} menit</span>
-                @php
-                    $pgCount = $kuis->soal->where('tipe', 'pilihan_ganda')->count();
-                    $essayCount = $kuis->soal->where('tipe', 'essay')->count();
-                @endphp
-                @if($pgCount) <span class="badge badge-primary" style="font-size:10px;">PG: {{ $pgCount }}</span> @endif
-                @if($essayCount) <span class="badge badge-warning" style="font-size:10px;">Essay: {{ $essayCount }}</span> @endif
+                <span class="badge badge-warning">KKM: {{ $kuis->effectiveKkm() }}</span>
             </div>
-            @if($kuis->deadline)
-                <div class="body-xs text-muted mb-sm">Deadline: {{ $kuis->deadline->format('d M Y H:i') }}</div>
-            @endif
             <div class="body-xs text-muted mb-md">Dikerjakan: {{ $kuis->hasil->where('waktu_selesai', '!=', null)->count() }}/{{ $kelas->activeEnrollments->count() }}</div>
             <div class="d-flex gap-sm">
                 <a href="{{ route('pengajar.kuis.show', $kuis) }}" class="btn btn-outline btn-sm">Detail & Nilai</a>
@@ -165,13 +215,6 @@
         </div>
     </div>
     @endforeach
-</div>
-@else
-<div class="empty-state">
-    <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 14l2 2 4-4"/></svg>
-    <h3>Belum Ada Kuis</h3>
-    <p>Buat kuis baru dengan soal pilihan ganda dan essay.</p>
-    <a href="{{ route('pengajar.kuis.create', $kelas) }}" class="btn btn-primary btn-sm">Buat Kuis</a>
 </div>
 @endif
 
@@ -220,6 +263,11 @@
                             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                             allowfullscreen style="display:block;"></iframe>
                     </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Link Meeting Online — Google Meet / Zoom <span class="form-text" style="font-weight:400;">(Opsional)</span></label>
+                    <input type="url" class="form-control" name="meeting_url" placeholder="https://meet.google.com/xxx-xxxx-xxx atau https://zoom.us/j/...">
+                    <span class="form-text">Jika diisi, tombol klik langsung ke ruang Google Meet / Zoom akan tersedia di modul kelas.</span>
                 </div>
                 <div id="tugas-fields" style="display:none;">
                     <div class="form-group">

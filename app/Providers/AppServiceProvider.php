@@ -25,8 +25,12 @@ class AppServiceProvider extends ServiceProvider
         // Set default string length for MySQL compatibility
         Schema::defaultStringLength(191);
 
-        // Force HTTPS in production
-        if ($this->app->environment('production')) {
+        // Force URL scheme sesuai environment
+        // - Local: paksa http:// agar asset URL tidak jadi https:// akibat proxy header
+        // - Production: paksa https:// untuk keamanan
+        if ($this->app->environment('local')) {
+            URL::forceScheme('http');
+        } else {
             URL::forceScheme('https');
         }
 

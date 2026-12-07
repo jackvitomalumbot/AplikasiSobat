@@ -2,9 +2,15 @@
 @section('title', 'Dashboard Pengajar')
 
 @section('content')
-<div class="page-header">
-    <h1>Selamat Datang, {{ auth()->user()->nama }}!</h1>
-    <p>Ringkasan aktivitas mengajar Anda</p>
+<div class="page-header d-flex justify-between align-center flex-wrap gap-md">
+    <div>
+        <h1>Selamat Datang, {{ auth()->user()->nama }}!</h1>
+        <p>Ringkasan aktivitas mengajar Anda</p>
+    </div>
+    <a href="{{ route('pengajar.progress.index') }}" class="btn btn-outline">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Pantau Student Progress
+    </a>
 </div>
 
 <div class="grid grid-4">

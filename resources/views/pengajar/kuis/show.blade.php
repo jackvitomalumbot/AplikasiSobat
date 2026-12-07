@@ -1,14 +1,25 @@
 @extends('layouts.dashboard')
 @section('title', $kui->judul)
 
-@php const KKM = 75; @endphp
+@php $kkm = $kkm ?? $kui->effectiveKkm(); @endphp
 
 @section('content')
 <div class="mb-lg">
-    <a href="{{ route('pengajar.kelas.show', $kelas) }}" class="body-sm text-muted d-inline-flex align-center gap-xs mb-sm" style="text-decoration:none;">
-        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
-        Kembali ke {{ $kelas->nama_kelas }}
-    </a>
+    <div class="d-flex align-center gap-md flex-wrap mb-sm">
+        @if($kui->pertemuan)
+            <a href="{{ route('pengajar.pertemuan.show', $kui->pertemuan) }}" class="body-sm text-muted d-inline-flex align-center gap-xs" style="text-decoration:none;">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+                Kembali ke Modul: {{ $kui->pertemuan->judul }}
+            </a>
+            <span class="text-muted">·</span>
+        @endif
+        <a href="{{ route('pengajar.kelas.show', $kelas) }}" class="body-sm text-muted d-inline-flex align-center gap-xs" style="text-decoration:none;">
+            @if(!$kui->pertemuan)
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+            @endif
+            Kelas: {{ $kelas->nama_kelas }}
+        </a>
+    </div>
     <div class="d-flex justify-between align-center flex-wrap gap-md">
         <div>
             <h1 class="headline-lg">{{ $kui->judul }}</h1>
@@ -32,8 +43,8 @@
 {{-- Kuis Stats --}}
 @php
     $completedResults = $kui->hasil->where('waktu_selesai', '!=', null);
-    $lulusCount = $completedResults->where('nilai', '>=', KKM)->count();
-    $tidakLulusCount = $completedResults->where('nilai', '<', KKM)->count();
+    $lulusCount = $completedResults->where('nilai', '>=', $kkm)->count();
+    $tidakLulusCount = $completedResults->where('nilai', '<', $kkm)->count();
     $avgNilai = $completedResults->count() > 0 ? round($completedResults->avg('nilai'), 1) : 0;
 @endphp
 <div class="stats-grid mb-lg">
@@ -55,7 +66,7 @@
     </div>
     <div class="stat-card">
         <div class="stat-value" style="color:var(--secondary);">{{ $lulusCount }}</div>
-        <div class="stat-label">✅ Lulus (≥{{ KKM }})</div>
+        <div class="stat-label">✅ Lulus (≥{{ $kkm }})</div>
     </div>
     <div class="stat-card">
         <div class="stat-value" style="color:var(--error);">{{ $tidakLulusCount }}</div>
@@ -67,22 +78,30 @@
     </div>
 </div>
 
-{{-- Info badges --}}
-<div class="d-flex gap-sm flex-wrap mb-lg">
-    <span class="badge badge-primary">Durasi: {{ $kui->durasi_menit }} menit</span>
-    <span class="badge badge-warning">KKM: {{ KKM }}</span>
+{{-- Info badges & Pengaturan KKM --}}
+<div class="d-flex justify-between align-center flex-wrap gap-md mb-lg">
+    <div class="d-flex gap-sm flex-wrap align-center">
+        <span class="badge badge-primary">Durasi: {{ $kui->durasi_menit }} menit</span>
+        <span class="badge badge-warning">KKM: {{ $kkm }}</span>
 
-    @if($kui->deadline)
-        <span class="badge {{ $kui->isExpired() ? 'badge-danger' : 'badge-warning' }}">
-            Deadline: {{ $kui->deadline->format('d M Y H:i') }}
+        @if($kui->deadline)
+            <span class="badge {{ $kui->isExpired() ? 'badge-danger' : 'badge-warning' }}">
+                Deadline: {{ $kui->deadline->format('d M Y H:i') }}
+            </span>
+        @endif
+        <span class="badge {{ $kui->is_active ? 'badge-success' : 'badge-neutral' }}">
+            {{ $kui->is_active ? 'Aktif' : 'Nonaktif' }}
         </span>
-    @endif
-    <span class="badge {{ $kui->is_active ? 'badge-success' : 'badge-neutral' }}">
-        {{ $kui->is_active ? 'Aktif' : 'Nonaktif' }}
-    </span>
-    @if($kui->acak_soal)
-        <span class="badge badge-neutral">Urutan Soal Diacak</span>
-    @endif
+        @if($kui->acak_soal)
+            <span class="badge badge-neutral">Urutan Soal Diacak</span>
+        @endif
+    </div>
+    <form method="POST" action="{{ route('pengajar.kuis.kkm', $kui) }}" class="d-flex align-center gap-xs flex-wrap">
+        @csrf @method('PUT')
+        <label for="input-kkm" class="body-xs text-muted fw-600" style="margin:0;">Atur KKM:</label>
+        <input id="input-kkm" type="number" class="form-control" name="kkm" value="{{ old('kkm', $kkm) }}" min="1" max="100" required style="width:90px; padding:6px 10px; min-height:auto;">
+        <button type="submit" class="btn btn-outline btn-sm">Simpan KKM</button>
+    </form>
 </div>
 
 {{-- Soal List --}}
@@ -135,13 +154,13 @@
                 <th>Waktu Selesai</th>
                 <th>Benar / Total</th>
                 <th>Nilai</th>
-                <th>KKM ({{ KKM }})</th>
+                <th>KKM ({{ $kkm }})</th>
                 <th>Status</th>
             </tr>
         </thead>
         <tbody>
             @foreach($kui->hasil->sortByDesc('nilai') as $idx => $h)
-            @php $lulus = $h->nilai !== null && $h->nilai >= KKM; @endphp
+            @php $lulus = $h->nilai !== null && $h->nilai >= $kkm; @endphp
             <tr>
                 <td>{{ $idx + 1 }}</td>
                 <td>
@@ -154,7 +173,7 @@
                 <td class="body-sm">{{ $h->waktu_selesai?->format('d/m H:i') ?? '-' }}</td>
                 <td><strong>{{ $h->total_benar }}</strong> / {{ $h->max_poin }}</td>
                 <td>
-                    <strong style="font-size:var(--font-size-md); color:{{ $h->nilai !== null && $h->nilai >= KKM ? 'var(--secondary)' : 'var(--error)' }};">
+                    <strong style="font-size:var(--font-size-md); color:{{ $h->nilai !== null && $h->nilai >= $kkm ? 'var(--secondary)' : 'var(--error)' }};">
                         {{ $h->nilai ?? '-' }}
                     </strong>
                 </td>

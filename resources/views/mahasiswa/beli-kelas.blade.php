@@ -17,6 +17,57 @@
     </form>
 </div>
 
+@if(isset($rekomendasiKelas) && !empty($rekomendasiKelas))
+<div class="card mb-xl" style="cursor:default; border-top:4px solid var(--success);">
+    <div class="card-body">
+        <div class="d-flex justify-between align-center flex-wrap gap-sm mb-md">
+            <div>
+                <h2 class="headline-sm" style="margin:0;">🎯 Rekomendasi Kelas dengan Pelajaran Serupa</h2>
+                @if(isset($failedQuizzes) && $failedQuizzes->isNotEmpty())
+                <div class="d-flex flex-wrap gap-xs" style="margin-top:6px;">
+                    @foreach($failedQuizzes->take(2) as $fq)
+                        <span class="badge badge-danger" style="font-size:10px;">{{ $fq->kuis->judul }} ({{ $fq->nilai }} / KKM {{ $fq->kuis->effectiveKkm() }})</span>
+                    @endforeach
+                </div>
+                @endif
+            </div>
+        </div>
+
+        <div class="grid grid-3">
+            @foreach($rekomendasiKelas as $rec)
+            @php
+                $kelasRec = $rec['kelas'];
+                $pct = $rec['similarity'] * 100;
+            @endphp
+            <div class="card card-kelas" style="border:1px solid var(--outline-variant);">
+                <div class="card-body">
+                    <div class="d-flex justify-between align-center mb-xs">
+                        <span class="badge badge-success" style="font-size:11px;">Kecocokan {{ number_format($pct, 1) }}%</span>
+                        <span class="body-xs text-muted">{{ $rec['modul_count'] }} modul · {{ $rec['kuis_count'] }} kuis</span>
+                    </div>
+                    <h3 class="card-title" style="margin-top:6px;">{{ $kelasRec->nama_kelas }}</h3>
+                    <div class="body-xs text-muted mb-xs">{{ $kelasRec->pengajar->nama ?? '—' }}</div>
+                    <p class="card-desc">{{ Str::limit($kelasRec->deskripsi, 95) }}</p>
+                    @if(!empty($rec['matched_modules']))
+                    <div style="margin-top:8px; padding-top:6px; border-top:1px dashed var(--outline-variant);">
+                        <div class="body-xs text-muted" style="font-weight:600;">Modul terkait:</div>
+                        @foreach($rec['matched_modules'] as $mod)
+                            <div class="body-xs text-muted">• {{ $mod['pertemuan']->judul }} ({{ number_format($mod['similarity'] * 100, 1) }}%)</div>
+                        @endforeach
+                    </div>
+                    @endif
+                </div>
+                <div class="card-footer">
+                    <span class="card-price">{{ $kelasRec->formatted_harga }}</span>
+                    <a href="{{ url('/mahasiswa/beli-kelas/' . $kelasRec->id . '/checkout') }}" class="btn btn-primary btn-sm">Beli Sekarang</a>
+                </div>
+            </div>
+            @endforeach
+        </div>
+    </div>
+</div>
+@endif
+
 @if($availableKelas->count())
 <div class="grid grid-3">
     @foreach($availableKelas as $kelas)

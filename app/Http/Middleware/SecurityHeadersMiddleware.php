@@ -18,8 +18,10 @@ class SecurityHeadersMiddleware
         // Prevent MIME type sniffing
         $response->headers->set('X-Content-Type-Options', 'nosniff');
 
-        // Prevent clickjacking
-        $response->headers->set('X-Frame-Options', 'DENY');
+        $isMateriPreview = $request->routeIs('mahasiswa.materi.preview');
+
+        // Prevent clickjacking while allowing SobatMedis same-origin inline module preview
+        $response->headers->set('X-Frame-Options', $isMateriPreview ? 'SAMEORIGIN' : 'DENY');
 
         // Enable XSS filter in older browsers
         $response->headers->set('X-XSS-Protection', '1; mode=block');
@@ -37,7 +39,7 @@ class SecurityHeadersMiddleware
 
         // Content Security Policy
         // Allow self, inline styles/scripts (needed for Blade/Vite), Midtrans, Google Fonts, ui-avatars
-        $csp = implode('; ', [
+        $cspDirectives = [
             "default-src 'self'",
             "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://app.sandbox.midtrans.com https://app.midtrans.com https://api.midtrans.com",
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
@@ -45,11 +47,12 @@ class SecurityHeadersMiddleware
             "img-src 'self' data: blob: https://ui-avatars.com https://*.midtrans.com https://*.ytimg.com",
             "connect-src 'self' https://app.sandbox.midtrans.com https://app.midtrans.com https://api.midtrans.com",
             "frame-src 'self' https://app.sandbox.midtrans.com https://app.midtrans.com https://www.youtube.com https://www.youtube-nocookie.com",
-            "object-src 'none'",
+            $isMateriPreview ? "object-src 'self'" : "object-src 'none'",
+            $isMateriPreview ? "frame-ancestors 'self'" : "frame-ancestors 'none'",
             "base-uri 'self'",
             "form-action 'self'",
-        ]);
-        $response->headers->set('Content-Security-Policy', $csp);
+        ];
+        $response->headers->set('Content-Security-Policy', implode('; ', $cspDirectives));
 
         return $response;
     }

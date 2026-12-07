@@ -3,14 +3,21 @@
 
 @section('content')
 <div class="mb-lg">
-    <a href="{{ route('pengajar.kelas.show', $kelas) }}" class="body-sm text-muted d-inline-flex align-center gap-xs mb-sm" style="text-decoration:none;">
-        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
-        Kembali ke {{ $kelas->nama_kelas }}
-    </a>
+    @if(!empty($selectedPertemuanId))
+        <a href="{{ route('pengajar.pertemuan.show', $selectedPertemuanId) }}" class="body-sm text-muted d-inline-flex align-center gap-xs mb-sm" style="text-decoration:none;">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+            Kembali ke Modul Pembelajaran
+        </a>
+    @else
+        <a href="{{ route('pengajar.kelas.show', $kelas) }}" class="body-sm text-muted d-inline-flex align-center gap-xs mb-sm" style="text-decoration:none;">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+            Kembali ke {{ $kelas->nama_kelas }}
+        </a>
+    @endif
     <h1 class="headline-lg">Buat Kuis Baru</h1>
-    <p class="text-muted">Buat soal pilihan ganda dan/atau essay. Maksimal 100 soal per kuis.</p>
+    <p class="text-muted">Buat soal pilihan ganda dan/atau essay di dalam modul pembelajaran. Maksimal 100 soal per kuis.</p>
     <div class="d-flex gap-sm mt-sm">
-        <span class="badge badge-primary">KKM: 75</span>
+        <span class="badge badge-warning">KKM Dapat Diatur Per Kuis (1–100)</span>
     </div>
 </div>
 
@@ -22,17 +29,38 @@
         <div class="card-header"><h3 class="headline-sm">Informasi Kuis</h3></div>
         <div class="card-body">
             <div class="form-group">
+                <label class="form-label">Modul Pembelajaran <span class="required">✱</span></label>
+                @if($pertemuanList->count() > 0)
+                    <select class="form-control" name="pertemuan_id" required>
+                        <option value="">-- Pilih Modul Pembelajaran --</option>
+                        @foreach($pertemuanList as $p)
+                            <option value="{{ $p->id }}" {{ (string) old('pertemuan_id', $selectedPertemuanId) === (string) $p->id ? 'selected' : '' }}>
+                                [{{ ucfirst($p->tipe) }}] {{ $p->judul }} ({{ $p->tanggal->format('d M Y') }})
+                            </option>
+                        @endforeach
+                    </select>
+                    <span class="form-text">Kuis akan ditampilkan langsung di dalam modul pembelajaran yang dipilih.</span>
+                @else
+                    <div class="alert alert-error">Belum ada modul pembelajaran di kelas ini. Buat modul/pertemuan terlebih dahulu agar kuis masuk ke dalam modul.</div>
+                @endif
+            </div>
+            <div class="form-group">
                 <label class="form-label">Judul Kuis <span class="required">✱</span></label>
                 <input type="text" class="form-control" name="judul" placeholder="Contoh: Kuis Anatomi Minggu 3" required>
             </div>
             <div class="d-flex gap-md flex-wrap">
-                <div class="form-group" style="flex:1; min-width:200px;">
+                <div class="form-group" style="flex:1; min-width:180px;">
                     <label class="form-label">Durasi (menit) <span class="required">✱</span></label>
-                    <input type="number" class="form-control" name="durasi_menit" value="60" min="1" max="600" required>
+                    <input type="number" class="form-control" name="durasi_menit" value="{{ old('durasi_menit', 60) }}" min="1" max="600" required>
+                </div>
+                <div class="form-group" style="flex:1; min-width:180px;">
+                    <label class="form-label">KKM (1–100) <span class="required">✱</span></label>
+                    <input type="number" class="form-control" name="kkm" value="{{ old('kkm', \App\Models\Kuis::DEFAULT_KKM) }}" min="1" max="100" required>
+                    <span class="form-text">Batas minimum nilai kelulusan kuis ini.</span>
                 </div>
                 <div class="form-group" style="flex:1; min-width:200px;">
                     <label class="form-label">Deadline</label>
-                    <input type="datetime-local" class="form-control" name="deadline">
+                    <input type="datetime-local" class="form-control" name="deadline" value="{{ old('deadline') }}">
                 </div>
             </div>
             <div class="form-group">

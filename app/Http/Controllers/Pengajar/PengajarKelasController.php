@@ -56,9 +56,20 @@ class PengajarKelasController extends Controller
     {
         if ($kela->pengajar_id !== auth()->id()) abort(403);
 
-        $kela->load(['pertemuan.materiFiles', 'pertemuan.absensi', 'pertemuan.tugasSubmissions', 'activeEnrollments.mahasiswa', 'kuis.soal', 'kuis.hasil']);
+        $kela->load([
+            'pertemuan.materiFiles',
+            'pertemuan.absensi',
+            'pertemuan.tugasSubmissions',
+            'pertemuan.kuis.soal',
+            'pertemuan.kuis.hasil',
+            'activeEnrollments.mahasiswa',
+            'kuis.soal',
+            'kuis.hasil',
+        ]);
 
-        return view('pengajar.kelas.show', ['kelas' => $kela]);
+        $unassignedKuis = $kela->kuis->whereNull('pertemuan_id');
+
+        return view('pengajar.kelas.show', ['kelas' => $kela, 'unassignedKuis' => $unassignedKuis]);
     }
 
     public function update(Request $request, Kelas $kela)
@@ -101,6 +112,7 @@ class PengajarKelasController extends Controller
             'deadline' => 'nullable|required_if:tipe,tugas|date',
             'instruksi_tugas' => 'nullable|string',
             'youtube_url' => 'nullable|url|max:500',
+            'meeting_url' => ['nullable', 'url', 'max:500', 'regex:/^https?:\/\//i'],
             'files.*' => 'nullable|file|max:51200|mimes:pdf,doc,docx,ppt,pptx,xls,xlsx',
         ]);
 
@@ -113,6 +125,7 @@ class PengajarKelasController extends Controller
             'deadline' => $request->tipe === 'tugas' ? $request->deadline : null,
             'instruksi_tugas' => $request->tipe === 'tugas' ? $request->instruksi_tugas : null,
             'youtube_url' => $request->youtube_url ?: null,
+            'meeting_url' => $request->meeting_url ?: null,
         ]);
 
 
@@ -148,6 +161,24 @@ class PengajarKelasController extends Controller
         return back()->with('success', 'Pertemuan/tugas berhasil dihapus.');
     }
 
+    public function updatePertemuanMeeting(Request $request, Pertemuan $pertemuan)
+    {
+        $kelas = $pertemuan->kelas;
+        if ($kelas->pengajar_id !== auth()->id()) abort(403);
+
+        $validated = $request->validate([
+            'meeting_url' => ['nullable', 'url', 'max:500', 'regex:/^https?:\/\//i'],
+        ]);
+
+        $pertemuan->update([
+            'meeting_url' => !empty($validated['meeting_url']) ? $validated['meeting_url'] : null,
+        ]);
+
+        return back()->with('success', !empty($validated['meeting_url'])
+            ? 'Link Google Meet / Zoom berhasil disimpan.'
+            : 'Link Google Meet / Zoom berhasil dihapus.');
+    }
+
     /* ─── Pertemuan Detail + Absensi ─── */
 
     public function showPertemuan(Pertemuan $pertemuan)
@@ -155,7 +186,7 @@ class PengajarKelasController extends Controller
         $kelas = $pertemuan->kelas;
         if ($kelas->pengajar_id !== auth()->id()) abort(403);
 
-        $pertemuan->load(['materiFiles', 'absensi.mahasiswa', 'tugasSubmissions.mahasiswa']);
+        $pertemuan->load(['materiFiles', 'absensi.mahasiswa', 'tugasSubmissions.mahasiswa', 'kuis.soal', 'kuis.hasil']);
 
         $enrolledMahasiswa = $kelas->activeEnrollments()->with('mahasiswa')->get()->pluck('mahasiswa');
         $absensiMap = $pertemuan->absensi->keyBy('mahasiswa_id');
