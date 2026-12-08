@@ -1,57 +1,49 @@
 #!/bin/bash
-# ─── DigitalOcean App Platform Run Script ───
-# Set this as Run Command in App Spec: bash deploy.sh
+# --- DigitalOcean App Platform Run Script ---
+# Run Command: bash deploy.sh  (atau lewat Procfile)
 
-set -e
+# Jangan pakai "set -e" untuk langkah opsional supaya server tetap hidup.
+echo "Running pre-start commands..."
 
-echo "🔧 Running pre-start commands..."
+# 1) Migrasi DULU (tabel cache/sessions/jobs dibuat di sini).
+#    cache:clear sebelum migrasi akan error di database baru karena tabel 'cache' belum ada.
+echo "Running database migrations..."
+php artisan migrate --force || { echo "MIGRATION FAILED - cek DB_URL / DB_SSLMODE"; exit 1; }
 
-# Clear all caches
-php artisan config:clear
-php artisan cache:clear
-php artisan route:clear
-php artisan view:clear
+# 2) Bersihkan cache lama (tidak fatal jika gagal)
+php artisan config:clear  || true
+php artisan route:clear   || true
+php artisan view:clear    || true
+php artisan cache:clear   || true
 
-# Build frontend assets (Three.js + CSS via Vite)
-echo "🎨 Building frontend assets..."
-npm ci --prefer-offline 2>/dev/null || npm install
-npm run build
+# 3) Cache config & route untuk performa
+php artisan config:cache  || true
+php artisan route:cache   || true
+php artisan view:cache    || true
 
-# Run migrations (--force required in production)
-echo "📦 Running database migrations..."
-php artisan migrate --force
-
-# Cache config & routes for performance
-php artisan config:cache
-php artisan route:cache
-php artisan view:cache
-
-# Link storage
+# 4) Storage link
 php artisan storage:link --force 2>/dev/null || true
 
-# Ensure upload directories exist (ephemeral filesystem)
-echo "📁 Creating upload directories..."
+# 5) Folder upload (filesystem App Platform bersifat sementara)
+echo "Creating upload directories..."
 mkdir -p public/uploads/profiles
 mkdir -p public/uploads/thumbnails
 mkdir -p public/uploads/materi
 mkdir -p public/uploads/submissions
 mkdir -p public/uploads/pengajar-unggulan
 mkdir -p public/uploads/prestasi
-
-# Watermarked PDF cache directory
 mkdir -p storage/app/watermarked
-chmod -R 755 storage/app/watermarked
+mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs
+chmod -R 775 storage bootstrap/cache 2>/dev/null || true
 
-# Install LibreOffice for Word/PPT → PDF conversion (silent, non-blocking)
-echo "📄 Checking LibreOffice..."
-if ! command -v soffice &> /dev/null; then
-    echo "🔽 Installing LibreOffice (headless)..."
-    apt-get update -qq && apt-get install -y --no-install-recommends \
-        libreoffice-writer libreoffice-impress libreoffice-calc \
-        libreoffice-common fonts-liberation 2>/dev/null || true
+# 5b) Build frontend assets (Three.js 3D logo via Vite) if not already built during build phase
+if [ ! -f public/build/manifest.json ] && command -v npm &> /dev/null; then
+    echo "Building frontend assets (Vite + Three.js)..."
+    npm ci --prefer-offline 2>/dev/null || npm install || true
+    npm run build || true
 fi
 
-echo "✅ Setup completed! Starting server..."
+echo "Setup completed! Starting server..."
 
-# Start Apache (DigitalOcean App Platform uses heroku-php-apache2)
-heroku-php-apache2 public/
+# Start Apache (heroku-php-apache2)
+exec heroku-php-apache2 public/
